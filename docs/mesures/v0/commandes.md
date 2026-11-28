@@ -78,3 +78,14 @@ gitleaks detect --source . --redact --report-format json --report-path docs\mesu
 ```
 
 Résultat : 1 commit scanné, environ 490 Ko, aucune fuite détectée (code de sortie 0).
+
+
+---
+
+## npm audit - production uniquement
+
+```bash
+npm audit --omit=dev > docs\mesures\v0\npm-audit-prod-v0.txt
+```
+
+Résultat : 10 vulnérabilités (1 modérée, 7 hautes, 2 critiques). Seul picomatch, qui provient de nodemon (outil de développement), disparaît de la liste.
