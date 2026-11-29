@@ -2,7 +2,7 @@ export const validate =
   (schema, type = "body") =>
   (req, res, next) => {
     try {
-      schema.parse(req[type]);
+      req[type] = schema.parse(req[type]);
       next();
     } catch (error) {
       next(error);
