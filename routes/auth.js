@@ -1,7 +1,17 @@
 import express from "express";
+import rateLimit from "express-rate-limit";
 import { signup, signin } from "../controllers/auth.js";
 import { validate } from "../middlewares/validate.js";
 import { signupSchema, signinSchema } from "../validations/userValidation.js";
+
+const signinLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 10, // 10 attempts per window
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { status: "error", message: "Too many login attempts. Please try again later." },
+  statusCode: 429,
+});
 
 const router = express.Router();
 
@@ -89,6 +99,7 @@ router.post("/signup", validate(signupSchema), signup);
  *       401:
  *         description: Invalid credentials
  */
-router.post("/signin", validate(signinSchema), signin);
+router.post("/signin", signinLimiter, validate(signinSchema), signin);
 
+export { signinLimiter, router };
 export default router;

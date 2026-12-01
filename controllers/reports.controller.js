@@ -1,11 +1,38 @@
 import path from "path";
 import fs from "fs";
+import { fileURLToPath } from "url";
 import { ReportVersion } from "../models/reportVersion.model.js";
 import { ReportHTML } from "../models/reportHTML.model.js";
 import Project from "../models/Project.js"; // Ajout pour check access
 import * as reportService from "../utils/report.js";
 import catchAsync from "../utils/catchAsync.js";
 import AppError from "../utils/appError.js";
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+// Répertoires autorisés pour le stockage des fichiers (chemins absolus)
+export const UPLOADS_DIR = path.resolve(__dirname, "..", "storage", "uploads");
+export const REPORTS_DIR = path.resolve(__dirname, "..", "storage", "reports");
+
+// Vérifie qu'un chemin cible se trouve bien à l'intérieur du répertoire autorisé
+export const isPathInside = (baseDir, targetPath) => {
+  if (typeof targetPath !== "string" || targetPath.trim() === "") {
+    return false;
+  }
+  const resolved = path.resolve(targetPath);
+  const relative = path.relative(baseDir, resolved);
+  // Le répertoire lui-même (relative === "") n'est pas un fichier autorisé
+  if (relative === "" || path.isAbsolute(relative)) {
+    return false;
+  }
+  // Distingue un vrai dépassement (".." ou "../...") d'un sous-dossier
+  // dont le nom commence par ".." (ex. "..secret", "..hidden")
+  if (relative === ".." || relative.startsWith(".." + path.sep)) {
+    return false;
+  }
+  return true;
+};
 
 // Utilitaire pour vérifier l'accès au projet
 const checkProjectAccess = async (projectId, auth) => {
@@ -121,13 +148,31 @@ export const downloadReport = catchAsync(async (req, res, next) => {
   // Vérif accès
   await checkProjectAccess(report.project, req.auth);
 
-  const absolutePath = path.resolve(report.fichier);
+  // Sécurisation : interdit l'accès hors du répertoire storage/uploads
+  const filePath = report.fichier;
+  if (!isPathInside(UPLOADS_DIR, filePath)) {
+    return next(new AppError("Chemin de fichier invalide", 400));
+  }
+
+  const absolutePath = path.resolve(filePath);
   if (!fs.existsSync(absolutePath)) {
     return next(new AppError("Fichier introuvable sur le serveur", 404));
   }
 
+  // Protection contre les liens symboliques pointant hors du répertoire autorisé
+  let realPath;
+  try {
+    realPath = fs.realpathSync(absolutePath);
+  } catch {
+    // Ne jamais revenir au chemin lexical : refus sécurisé
+    return next(new AppError("Chemin de fichier invalide", 400));
+  }
+  if (!isPathInside(UPLOADS_DIR, realPath)) {
+    return next(new AppError("Chemin de fichier invalide", 400));
+  }
+
   res.download(
-    absolutePath,
+    realPath,
     `rapport_${report.version}${path.extname(report.fichier)}`
   );
 });
@@ -208,10 +253,28 @@ export const getHTMLReportContent = catchAsync(async (req, res, next) => {
   // Vérif accès
   await checkProjectAccess(report.project, req.auth);
 
-  const absolutePath = path.resolve(report.chemin);
+  // Sécurisation : interdit l'accès hors du répertoire storage/reports
+  const filePath = report.chemin;
+  if (!isPathInside(REPORTS_DIR, filePath)) {
+    return next(new AppError("Chemin de fichier invalide", 400));
+  }
+
+  const absolutePath = path.resolve(filePath);
   if (!fs.existsSync(absolutePath)) {
     return next(new AppError("Fichier HTML introuvable sur le serveur", 404));
   }
 
-  res.sendFile(absolutePath);
+  // Protection contre les liens symboliques pointant hors du répertoire autorisé
+  let realPath;
+  try {
+    realPath = fs.realpathSync(absolutePath);
+  } catch {
+    // Ne jamais revenir au chemin lexical : refus sécurisé
+    return next(new AppError("Chemin de fichier invalide", 400));
+  }
+  if (!isPathInside(REPORTS_DIR, realPath)) {
+    return next(new AppError("Chemin de fichier invalide", 400));
+  }
+
+  res.sendFile(realPath);
 });

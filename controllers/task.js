@@ -1,6 +1,7 @@
 /* eslint-disable no-unused-vars */
 import Task from "../models/Task.js";
 import Sprint from "../models/Sprint.js";
+import Project from "../models/Project.js";
 import { UserStory } from "../models/userStory.js";
 import AppError from "../utils/appError.js";
 import catchAsync from "../utils/catchAsync.js";
@@ -14,6 +15,24 @@ export const createTask = catchAsync(async (req, res, next) => {
   const userStory = await UserStory.findById(id_userstory);
   if (!userStory) {
     return next(new AppError("User story not found", 404));
+  }
+
+  // Vérifier que la user story appartient à un projet autorisé pour l'étudiant connecté
+  // via UserStory -> Sprint -> Project -> student
+  const sprint = await Sprint.findById(userStory.sprint);
+  if (!sprint) {
+    return next(new AppError("Sprint not found", 404));
+  }
+
+  const project = await Project.findById(sprint.project);
+  if (
+    !project ||
+    !project.student ||
+    project.student.toString() !== studentId
+  ) {
+    return next(
+      new AppError("You are not authorized to access this user story", 403)
+    );
   }
 
   // Ne pas prendre l'historique du body
@@ -52,8 +71,29 @@ export const createTask = catchAsync(async (req, res, next) => {
 export const getAllTasks = catchAsync(async (req, res, next) => {
   const { userStory } = req.query; // facultatif : ?userStory=<id>
 
-  const filter = {};
+  // Security: students may only see their own tasks.
+  const filter = { assignedTo: req.auth.userId };
+
   if (userStory) {
+    // Verify the userStory belongs to the connected student
+    // via UserStory -> Sprint -> Project -> student
+    const story = await UserStory.findById(userStory);
+    if (!story) return next(new AppError("User story not found", 404));
+
+    const sprint = await Sprint.findById(story.sprint);
+    if (!sprint) return next(new AppError("Sprint not found", 404));
+
+    const project = await Project.findById(sprint.project);
+    if (
+      !project ||
+      !project.student ||
+      project.student.toString() !== req.auth.userId
+    ) {
+      return next(
+        new AppError("You are not authorized to access this user story", 403)
+      );
+    }
+
     filter.userStory = userStory;
   }
 
@@ -79,10 +119,24 @@ export const getAllTasksBySprint = catchAsync(async (req, res, next) => {
     });
   }
 
+  // Security: verify the sprint belongs to a project owned by the connected student.
+  // If the sprint does not exist, preserve existing behavior (return empty result).
+  const sprintDoc = await Sprint.findById(sprint);
+  if (sprintDoc) {
+    const project = await Project.findById(sprintDoc.project);
+    if (
+      !project ||
+      !project.student ||
+      project.student.toString() !== req.auth.userId
+    ) {
+      return next(
+        new AppError("You are not authorized to access this sprint", 403)
+      );
+    }
+  }
+
   // get all user stories under this sprint
   const userStories = await UserStory.find({ sprint });
-
-  console.log("User Stories found:", userStories);
 
   const userStoryIds = userStories.map((us) => us._id);
 
@@ -95,9 +149,10 @@ export const getAllTasksBySprint = catchAsync(async (req, res, next) => {
     });
   }
 
-  //  get all tasks under those user stories
+  // get all tasks under those user stories, restricted to the connected student
   const tasks = await Task.find({
     userStory: { $in: userStoryIds },
+    assignedTo: req.auth.userId,
   })
     .populate("assignedTo", "email")
     .populate("userStory", "nom description")
@@ -112,13 +167,24 @@ export const getAllTasksBySprint = catchAsync(async (req, res, next) => {
 
 // GET TASK BY ID
 export const getTaskById = catchAsync(async (req, res, next) => {
-  const task = await Task.findById(req.params.id_task)
-    .populate("assignedTo", "email")
-    .populate("userStory", "nom description");
+  const task = await Task.findById(req.params.id_task);
 
   if (!task) {
     return next(new AppError("Task not found", 404));
   }
+
+  // Access control: students may only view their own tasks.
+  // Supervisors retain their existing access (no restriction added).
+  if (req.auth.role === "student") {
+    if (!task.assignedTo || task.assignedTo.toString() !== req.auth.userId) {
+      return next(
+        new AppError("You are not authorized to view this task", 403)
+      );
+    }
+  }
+
+  await task.populate("assignedTo", "email");
+  await task.populate("userStory", "nom description");
 
   res.status(200).json({
     status: "success",
@@ -134,7 +200,7 @@ export const updateTask = catchAsync(async (req, res, next) => {
     return next(new AppError("Task not found", 404));
   }
 
-  if (task.assignedTo.toString() !== req.auth.userId) {
+  if (!task.assignedTo || task.assignedTo.toString() !== req.auth.userId) {
     return next(
       new AppError("You are not authorized to update this task", 403)
     );
@@ -170,7 +236,7 @@ export const deleteTask = catchAsync(async (req, res, next) => {
     });
   }
 
-  if (task.assignedTo.toString() !== req.auth.userId) {
+  if (!task.assignedTo || task.assignedTo.toString() !== req.auth.userId) {
     return next(
       new AppError("You are not authorized to delete this task", 403)
     );
@@ -186,14 +252,23 @@ export const deleteTask = catchAsync(async (req, res, next) => {
 
 // GET TASK HISTORY
 export const getTaskHistory = catchAsync(async (req, res, next) => {
-  const task = await Task.findById(req.params.id_task).populate(
-    "history.changedBy",
-    "email"
-  );
+  const task = await Task.findById(req.params.id_task);
 
   if (!task) {
     return next(new AppError("Task not found", 404));
   }
+
+  // Access control: students may only view history of their own tasks.
+  // Supervisors retain their existing access (no restriction added).
+  if (req.auth.role === "student") {
+    if (!task.assignedTo || task.assignedTo.toString() !== req.auth.userId) {
+      return next(
+        new AppError("You are not authorized to view this task history", 403)
+      );
+    }
+  }
+
+  await task.populate("history.changedBy", "email");
 
   res.status(200).json({
     status: "success",
@@ -213,7 +288,7 @@ export const changeTaskStatus = catchAsync(async (req, res, next) => {
     return next(new AppError("Task not found", 404));
   }
 
-  if (task.assignedTo.toString() !== studentId) {
+  if (!task.assignedTo || task.assignedTo.toString() !== studentId) {
     return next(
       new AppError("You are not authorized to change this task status", 403)
     );

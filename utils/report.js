@@ -12,7 +12,7 @@ import Sprint from "../models/sprint.js";
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-const REPORTS_DIR = path.join(__dirname, "../..", "storage", "reports");
+const REPORTS_DIR = path.join(__dirname, "..", "storage", "reports");
 
 if (!fs.existsSync(REPORTS_DIR)) {
   fs.mkdirSync(REPORTS_DIR, { recursive: true });

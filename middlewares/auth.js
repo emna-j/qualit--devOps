@@ -21,7 +21,14 @@ export const loggedMiddleware = catchAsync(async (req, res, next) => {
   }
 
   // verify token
-  const decodedToken = jwt.verify(token, process.env.JWT_SECRET);
+  let decodedToken;
+  try {
+    decodedToken = jwt.verify(token, process.env.JWT_SECRET);
+  } catch (err) {
+    return next(
+      new AppError("Invalid token. Please log in again.", 401)
+    );
+  }
   const userId = decodedToken.userId;
 
   // check if user still exists
