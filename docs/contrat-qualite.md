@@ -27,6 +27,7 @@
 | Intégrité | Vulnérabilités de contrôle d'accès confirmées (registre des risques) | Revue manuelle + tests d'autorisation (`node --test`) | 2 confirmées (#08, #09) | **0** ; chaque route d'écriture a un test qui refuse un autre utilisateur | Un utilisateur ne doit pas modifier les ressources d'un autre projet |
 | Authenticité | Réponses à un JWT absent ou invalide | Tests automatisés | **À MESURER** (erreur 500 possible, registre #02) | **401 dans 100 % des cas**, 0 réponse 500 | Une authentification fragile ne protège rien |
 | Authenticité | Limitation des tentatives sur `/api/auth/signin` | Test automatisé | absente (registre #03) | présente et testée | Réduit le brute force |
+Authenticité | Part des requêtes sans JWT, ou avec un JWT invalide ou expiré, qui reçoivent un code autre que 401 sur les routes protégées|	curl ou test d'intégration	|(votre mesure)	0 (100 % de 401)|	Un accès accepté sans authentification expose les comptes et les rapports confidentiels.
 
 ## 3. Fiabilité — responsable : Oumayma Jouini
 
