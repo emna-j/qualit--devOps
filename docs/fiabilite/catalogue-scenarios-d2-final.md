@@ -1,4 +1,4 @@
-﻿# D2 — Catalogue des scénarios de mesure de fiabilité
+# D2 — Catalogue des scénarios de mesure de fiabilité
 
 ## 1. Objectif
 
@@ -107,7 +107,6 @@ Les résultats de ce catalogue ne constituent pas des résultats de mesure : ils
 Les constats suivants sont des observations statiques du code et doivent être vérifiés par des tests dédiés :
 
 - Le routeur User Stories ne montre pas de middleware d'authentification.
-- Les routes GET du routeur Sprint ne montrent pas de middleware d'authentification.
 - Les contrôleurs updateSprint et deleteSprint récupèrent l'identifiant de l'étudiant sans vérifier la propriété du sprint ou du projet.
 - Ces constats sont transmis au périmètre Sécurité et DevSecOps ; ils ne constituent pas des corrections réalisées.
 
