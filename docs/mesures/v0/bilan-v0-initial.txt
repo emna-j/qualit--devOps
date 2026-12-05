@@ -1,0 +1,50 @@
+﻿PFE TRACKER BACKEND - RAPPORT DE MESURE V0
+==========================================
+Date : 2026-12-05 15:02:00
+Tag : v0-baseline
+Commit : df92883b4dcda14fa0e98e04ef31ef2eedebcd87
+Base MongoDB : pfe_tracker_v0_measure
+Port backend : 5001
+
+RESULTATS
+---------
+PASS : 16
+FAIL : 0
+INFO : 5
+
+DETAILS
+-------
+
+Categorie     Test                        Statut Details                                                          Dur
+                                                                                                                  ee_
+                                                                                                                  ms 
+---------     ----                        ------ -------                                                          ---
+Git           Commit de référence         PASS   df92883b4dcda14fa0e98e04ef31ef2eedebcd87                            
+Git           Tag de référence            PASS   v0-baseline                                                         
+Environnement Node.js                     INFO   v22.19.0                                                            
+Environnement NPM                         INFO   11.12.1                                                             
+MongoDB       Connexion Docker port 27018 PASS   Port accessible                                                     
+Serveur       Port 5001 libre             PASS   Port disponible                                                     
+Tests         Jest installé               INFO   Absent dans la baseline                                             
+Tests         c8 installé                 INFO   Absent : couverture non mesurable avec la configuration initiale    
+Tests         Commande npm test           INFO   Aucune suite de tests configurée dans la baseline                   
+Syntaxe       Fichiers JavaScript         PASS   44 fichiers vérifiés                                                
+Serveur       Démarrage backend           PASS   Serveur accessible sur http://localhost:5001                        
+Smoke         Accueil                     PASS   HTTP 200                                                         57 
+Smoke         Documentation Swagger       PASS   HTTP 200                                                         14 
+API           GET meetings                PASS   HTTP 401 - accès protégé sans authentification                   9  
+API           GET tasks                   PASS   HTTP 401 - accès protégé sans authentification                   2  
+API           GET dashboard               PASS   HTTP 401 - accès protégé sans authentification                   3  
+API           GET projets superviseur     PASS   HTTP 401 - accès protégé sans authentification                   4  
+Performance   10 requêtes GET /           PASS   Moyenne=9.8ms ; Min=9ms ; Max=11ms ; P95=11ms                       
+Fiabilité     Redémarrage backend         PASS   Service de nouveau accessible                                       
+Fiabilité     Accueil après redémarrage   PASS   HTTP 200                                                         80 
+Nettoyage     Arrêt backend de test       PASS   Processus de test arrêté                                            
+
+
+
+
+LOGS
+----
+Serveur : C:\Users\oumay\AppData\Local\Temp\PFE-Tracker-V0-Measure\server-output.log
+Erreurs : C:\Users\oumay\AppData\Local\Temp\PFE-Tracker-V0-Measure\server-error.log

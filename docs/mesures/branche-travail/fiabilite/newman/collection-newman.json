@@ -1,0 +1,238 @@
+﻿{
+    "item":  [
+                 {
+                     "id":  "ff68e4c7-2ddc-4d12-b4c3-15fac1b928fb",
+                     "name":  "01 - Sans JWT",
+                     "request":  {
+                                     "url":  {
+                                                 "path":  [
+                                                              "meetings"
+                                                          ],
+                                                 "host":  [
+                                                              "{{baseUrl}}"
+                                                          ],
+                                                 "query":  [
+
+                                                           ],
+                                                 "variable":  [
+
+                                                              ]
+                                             },
+                                     "method":  "GET"
+                                 },
+                     "response":  [
+
+                                  ],
+                     "event":  [
+                                   {
+                                       "listen":  "test",
+                                       "script":  {
+                                                      "id":  "d2bfad2c-33d0-4bce-82fd-26e285575b0a",
+                                                      "type":  "text/javascript",
+                                                      "exec":  [
+                                                                   "pm.test(\u0027Sans JWT : HTTP 401\u0027, function () {",
+                                                                   "    pm.response.to.have.status(401);",
+                                                                   "});"
+                                                               ],
+                                                      "_lastExecutionId":  "aa612308-b92f-4b9d-966f-b1abee967e5e"
+                                                  }
+                                   }
+                               ]
+                 },
+                 {
+                     "id":  "c8dc1c3f-5c0d-4d69-8bfd-044644b871a2",
+                     "name":  "02 - JWT malformé",
+                     "request":  {
+                                     "url":  {
+                                                 "path":  [
+                                                              "meetings"
+                                                          ],
+                                                 "host":  [
+                                                              "{{baseUrl}}"
+                                                          ],
+                                                 "query":  [
+
+                                                           ],
+                                                 "variable":  [
+
+                                                              ]
+                                             },
+                                     "header":  [
+                                                    {
+                                                        "key":  "Authorization",
+                                                        "value":  "Bearer invalid.token.value"
+                                                    }
+                                                ],
+                                     "method":  "GET"
+                                 },
+                     "response":  [
+
+                                  ],
+                     "event":  [
+                                   {
+                                       "listen":  "test",
+                                       "script":  {
+                                                      "id":  "2682c13c-e114-4586-8763-d343be2b6dc6",
+                                                      "type":  "text/javascript",
+                                                      "exec":  [
+                                                                   "pm.test(\u0027JWT malformé : HTTP 500 attendu (défaut observé)\u0027, function () {",
+                                                                   "    pm.response.to.have.status(500);",
+                                                                   "});"
+                                                               ],
+                                                      "_lastExecutionId":  "83eb8c44-7e9d-44f8-8594-b54cd6d52271"
+                                                  }
+                                   }
+                               ]
+                 },
+                 {
+                     "id":  "f6f25fd1-7245-4337-8016-db9005483e71",
+                     "name":  "03 - JWT étudiant valide",
+                     "request":  {
+                                     "url":  {
+                                                 "path":  [
+                                                              "meetings"
+                                                          ],
+                                                 "host":  [
+                                                              "{{baseUrl}}"
+                                                          ],
+                                                 "query":  [
+
+                                                           ],
+                                                 "variable":  [
+
+                                                              ]
+                                             },
+                                     "header":  [
+                                                    {
+                                                        "key":  "Authorization",
+                                                        "value":  "Bearer {{studentToken}}"
+                                                    }
+                                                ],
+                                     "method":  "GET"
+                                 },
+                     "response":  [
+
+                                  ],
+                     "event":  [
+                                   {
+                                       "listen":  "test",
+                                       "script":  {
+                                                      "id":  "1eac0b45-6d48-40c4-b33d-ca4dd454adfe",
+                                                      "type":  "text/javascript",
+                                                      "exec":  [
+                                                                   "pm.test(\u0027Etudiant authentifie : HTTP 200\u0027, function () {",
+                                                                   "    pm.response.to.have.status(200);",
+                                                                   "});"
+                                                               ],
+                                                      "_lastExecutionId":  "2d8ae334-8569-4d88-a0af-b50fc71513c8"
+                                                  }
+                                   }
+                               ]
+                 },
+                 {
+                     "id":  "b15fdb19-e3aa-4746-8319-047e887167c0",
+                     "name":  "04 - Dashboard entreprise",
+                     "request":  {
+                                     "url":  {
+                                                 "path":  [
+                                                              "api",
+                                                              "dashboard"
+                                                          ],
+                                                 "host":  [
+                                                              "{{baseUrl}}"
+                                                          ],
+                                                 "query":  [
+
+                                                           ],
+                                                 "variable":  [
+
+                                                              ]
+                                             },
+                                     "header":  [
+                                                    {
+                                                        "key":  "Authorization",
+                                                        "value":  "Bearer {{companyToken}}"
+                                                    }
+                                                ],
+                                     "method":  "GET"
+                                 },
+                     "response":  [
+
+                                  ],
+                     "event":  [
+                                   {
+                                       "listen":  "test",
+                                       "script":  {
+                                                      "id":  "99f39082-9308-4c74-a4a0-d968dd0c7d39",
+                                                      "type":  "text/javascript",
+                                                      "exec":  [
+                                                                   "pm.test(\u0027Dashboard entreprise : HTTP 200\u0027, function () {",
+                                                                   "    pm.response.to.have.status(200);",
+                                                                   "});"
+                                                               ],
+                                                      "_lastExecutionId":  "ee95c69b-b1c0-46e6-8e8b-ba2ae942cd58"
+                                                  }
+                                   }
+                               ]
+                 },
+                 {
+                     "id":  "f6f54a07-27e5-4dcc-8fd7-bf083ab5ec1b",
+                     "name":  "05 - Projets superviseur",
+                     "request":  {
+                                     "url":  {
+                                                 "path":  [
+                                                              "api",
+                                                              "project",
+                                                              "supervisor",
+                                                              "all"
+                                                          ],
+                                                 "host":  [
+                                                              "{{baseUrl}}"
+                                                          ],
+                                                 "query":  [
+
+                                                           ],
+                                                 "variable":  [
+
+                                                              ]
+                                             },
+                                     "header":  [
+                                                    {
+                                                        "key":  "Authorization",
+                                                        "value":  "Bearer {{companyToken}}"
+                                                    }
+                                                ],
+                                     "method":  "GET"
+                                 },
+                     "response":  [
+
+                                  ],
+                     "event":  [
+                                   {
+                                       "listen":  "test",
+                                       "script":  {
+                                                      "id":  "d3585afb-b84d-48e5-af03-e6c122a909e0",
+                                                      "type":  "text/javascript",
+                                                      "exec":  [
+                                                                   "pm.test(\u0027Projets superviseur : HTTP 200\u0027, function () {",
+                                                                   "    pm.response.to.have.status(200);",
+                                                                   "});"
+                                                               ],
+                                                      "_lastExecutionId":  "22fddf3c-5d37-4a2d-9022-2715c2b3c985"
+                                                  }
+                                   }
+                               ]
+                 }
+             ],
+    "event":  [
+
+              ],
+    "variable":  [
+
+                 ],
+    "info":  {
+                 "_postman_id":  "4a02561d-0116-4cb7-a5f9-029d97c41fd3",
+                 "name":  "PFE Tracker - Mesures de fiabilité API",
+                 "schema":  "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+             }
+}

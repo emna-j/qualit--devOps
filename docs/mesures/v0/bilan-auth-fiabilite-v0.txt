@@ -1,0 +1,46 @@
+﻿PFE TRACKER BACKEND - AUTHENTIFICATION ET FIABILITE V0
+======================================================
+Date : 2026-12-05 15:05:43
+Tag : v0-baseline
+Commit : df92883b4dcda14fa0e98e04ef31ef2eedebcd87
+Base MongoDB : pfe_tracker_v0_measure
+Port backend : 5001
+
+Compte de test : measure-e8f90da6c7af@example.com
+Mot de passe : non enregistré dans le rapport
+
+RESULTATS
+---------
+PASS : 14
+FAIL : 0
+INFO : 2
+
+DETAILS
+-------
+
+Categorie        Test                              Statut Details                                            
+---------        ----                              ------ -------                                            
+Git              Commit baseline                   PASS   df92883b4dcda14fa0e98e04ef31ef2eedebcd87           
+Git              Tag baseline                      PASS   v0-baseline                                        
+MongoDB          Port 27018                        PASS   MongoDB accessible                                 
+Serveur          Démarrage backend                 PASS   Port 5001 accessible                               
+Authentification Inscription utilisateur de test   PASS   HTTP 201                                           
+Authentification Mot de passe incorrect            PASS   HTTP 401 attendu                                   
+Authentification Connexion valide                  PASS   HTTP 200 ; JWT reçu                                
+API authentifiée GET /meetings                     PASS   HTTP 200                                           
+API authentifiée GET /tasks                        PASS   HTTP 200                                           
+API authentifiée GET /api/dashboard                INFO   HTTP 404 ; vérifier les droits ou la logique métier
+Sécurité API     Requête sans token                PASS   HTTP 401 attendu                                   
+Sécurité API     JWT malformé                      INFO   HTTP 500 ; comportement à analyser                 
+Authentification Email déjà utilisé                PASS   HTTP 409 attendu                                   
+Fiabilité        Redémarrage backend               PASS   Service de nouveau accessible                      
+Persistance      Compte conservé après redémarrage PASS   Connexion réussie après redémarrage                
+Nettoyage        Arrêt du backend de test          PASS   Processus arrêté                                   
+
+
+
+
+LOGS
+----
+Serveur : C:\Users\oumay\AppData\Local\Temp\PFE-Tracker-V0-Measure\auth-server-output.log
+Erreurs : C:\Users\oumay\AppData\Local\Temp\PFE-Tracker-V0-Measure\auth-server-error.log

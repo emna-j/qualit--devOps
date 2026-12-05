@@ -1,0 +1,51 @@
+﻿PFE TRACKER BACKEND - MESURES API V0
+====================================
+
+Date : 2026-12-05 15:10:14
+Commit : df92883b4dcda14fa0e98e04ef31ef2eedebcd87
+Base MongoDB : pfe_tracker_v0_measure
+Port backend : 5001
+Iterations par endpoint : 30
+Echauffement : 2 requetes par endpoint, non comptabilisees
+
+PROFILS :
+- Etudiant : compte temporaire
+- Company supervisor : compte temporaire
+- Aucun mot de passe ni token enregistre
+
+RESULTATS :
+
+Endpoint             Chemin                      Requetes StatutsHTTP MoyenneMs MedianeMs P95Ms MinimumMs Maxi
+                                                                                                          mumM
+                                                                                                             s
+--------             ------                      -------- ----------- --------- --------- ----- --------- ----
+Accueil              /                                 30 {"200":30}       54.8     55.06 74.98     26.51 76.2
+                                                                                                             9
+Meetings étudiant    /meetings                         30 {"200":30}      65.55     69.13  81.8      41.5 83.6
+Tasks étudiant       /tasks                            30 {"200":30}      65.06     66.96 86.71     38.87 89.3
+                                                                                                             5
+Dashboard entreprise /api/dashboard                    30 {"200":30}      68.78     70.59 98.15     44.09 106.
+                                                                                                            06
+Projets superviseur  /api/project/supervisor/all       30 {"200":30}      64.69     64.26 90.33     37.79 124.
+                                                                                                            06
+
+
+
+
+METHODOLOGIE :
+- Mesures locales depuis PowerShell.
+- Temps mesure cote client, incluant le traitement HTTP.
+- P95 calcule sur les 30 observations de chaque endpoint.
+- Les comptes de test ne representent pas des utilisateurs reels.
+- Resultats exploratoires, non equivalants a un test de charge k6.
+- Les temps dependent de la machine et de l'environnement local.
+
+LIMITES :
+- Pas de charge concurrente.
+- Pas de mesure de disponibilite sur une longue periode.
+- Pas de mesure de latence reseau en environnement de production.
+- Les endpoints ont ete testes avec des comptes sans donnees metier preexistantes.
+
+LOGS :
+Serveur : C:\Users\oumay\AppData\Local\Temp\PFE-Tracker-V0-Measure\api-server-20261205-150959.log
+Erreurs : C:\Users\oumay\AppData\Local\Temp\PFE-Tracker-V0-Measure\api-server-error-20261205-150959.log
