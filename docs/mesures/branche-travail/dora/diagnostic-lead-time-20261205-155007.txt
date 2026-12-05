@@ -1,0 +1,88 @@
+﻿
+========== DEPOT ==========
+Chemin : C:\Users\oumay\OneDrive\Desktop\DevopsQualite\qualit--devOps
+Branche : feature/oumayma-measure
+Commit HEAD : f62ae2a196d1353f50edf987312fdcd91042968e
+Tag baseline : fc5653b776e579f77dd64fb63be4e1c011672e47
+
+========== BRANCHES ==========
+* feature/oumayma-measure
+  main
+  remotes/origin/HEAD -> origin/main
+  remotes/origin/develop
+  remotes/origin/feature/emna-security-define
+  remotes/origin/feature/oumayma-measure
+  remotes/origin/main
+
+========== REMOTES ==========
+origin	https://github.com/emna-j/qualit--devOps.git (fetch)
+origin	https://github.com/emna-j/qualit--devOps.git (push)
+
+========== DERNIERS COMMITS (50) ==========
+773273f94bb9d197e5429c294503f1018326e81b|2026-12-05T11:23:57+01:00|2026-12-05T11:23:57+01:00|EmnaJouini|docs(security): add V0 security analysis
+a4d5a957cba843136dedfd7f8b8599ac345e9ae3|2026-12-05T11:18:56+01:00|2026-12-05T11:18:56+01:00|EmnaJouini|docs(security): complete V0 authorization analysis
+71f627ed0380a33eb8bc70b0e78a05e874b7a37a|2026-12-05T11:06:20+01:00|2026-12-05T11:06:20+01:00|EmnaJouini|docs(security): add V0 security measurement reports
+4060add297617556062b331db487d176eac266f1|2026-12-04T19:00:19+01:00|2026-12-04T19:00:19+01:00|oumaymajouini963|Merge pull request #8 from emna-j/feature/oumayma-measure
+f62ae2a196d1353f50edf987312fdcd91042968e|2026-12-04T18:54:52+01:00|2026-12-04T18:54:52+01:00|Oumayma Jouini|docs: define reliability measurement plan
+6d11a1ad4be8ad6d5b021ceeb339e8bd2ddfd4ec|2026-12-04T18:47:08+01:00|2026-12-04T18:47:08+01:00|Oumayma Jouini|docs: define reliability quality model
+2e1fd6baad9ba6b022b644e4436f41214b386f1d|2026-12-04T18:30:42+01:00|2026-12-04T18:30:42+01:00|Oumayma Jouini|docs: prepare quality measurement deliverables
+6d40e68dedf26d6fba5fb8f710388b9fec2d711b|2026-12-04T18:21:12+01:00|2026-12-04T18:21:12+01:00|EmnaJouini|Merge pull request #7 from emna-j/feature/emna-security-define
+bae86a8a9b3a076796031b6e25af0f165e5739f5|2026-12-04T18:19:41+01:00|2026-12-04T18:19:41+01:00|EmnaJouini|docs: prepare security measurement plan
+405e15c2f59be30e0c32d4c17596fa5b04719b18|2026-12-04T17:39:35+01:00|2026-12-04T17:39:35+01:00|EmnaJouini|docs: define security quality model
+8fdc78bc9697399274150851f78d2aa3f2946f1b|2026-12-04T17:27:52+01:00|2026-12-04T17:27:52+01:00|EmnaJouini|docs: document security requirements
+3199681832b0843d23ab421d5c83941c9ca7768e|2026-12-04T16:10:00+01:00|2026-12-04T16:10:00+01:00|EmnaJouini|Delete docs directory
+7a235e7637b09e0d5d80ddcd68ad2687ea119e04|2026-12-04T15:40:37+01:00|2026-12-04T15:40:37+01:00|EmnaJouini|Merge pull request #6 from emna-j/docs/contrat-securite-emna
+a68f3e10c3fbee66fd64489e439973acf3758b11|2026-12-04T15:37:56+01:00|2026-12-04T15:37:56+01:00|EmnaJouini|docs(quality): measure JWT threshold and justify security thresholds
+4ce2da09c24a1782871d7d20d5161c9433856e7a|2026-12-04T15:03:46+01:00|2026-12-04T15:03:46+01:00|EmnaJouini|Merge pull request #5 from emna-j/docs/mesures-v0-emna
+1968dcb8c25b56e253f4ad8548417f3e7cd5d0bb|2026-12-04T15:03:06+01:00|2026-12-04T15:03:06+01:00|EmnaJouini|docs(security): fix paths, tag note and versions in v0 commands
+e37a79fef362865a4a177504b92c385793f50243|2026-12-04T14:56:28+01:00|2026-12-04T14:56:28+01:00|EmnaJouini|docs(security): restore complete tool commands in v0
+51bed47276f2c42bd1e4239aa99d24ea95743adf|2026-12-04T14:45:56+01:00|2026-12-04T14:45:56+01:00|EmnaJouini|docs(security): add v0 baseline measurements and commands
+cc80a20488b3a7952b352e658464db5fefe957c8|2026-12-04T14:42:59+01:00|2026-12-04T14:42:59+01:00|EmnaJouini|docs(security): add v0 baseline measurements and commands
+3cefbfde9731eca30fbc88de33b8c96b487d6a9a|2026-12-04T14:30:32+01:00|2026-12-04T14:30:32+01:00|EmnaJouini|Merge pull request #4 from emna-j/docs/audit-devops
+9a5ff22b4d0ea8ff6f3c77b36c5a5de7213daf8f|2026-12-04T14:29:51+01:00|2026-12-04T14:29:51+01:00|EmnaJouini|docs(devops): document initial devops audit
+7c954adc670669c4906265df86504963b9ff6cc6|2026-12-04T14:25:47+01:00|2026-12-04T14:25:47+01:00|EmnaJouini|Merge pull request #3 from emna-j/docs/convention-travail
+da57777b4a90240de94a00bbb49789f8d576d562|2026-12-04T14:23:52+01:00|2026-12-04T14:23:52+01:00|EmnaJouini|docs: add team working convention
+fb6d1576fdc1771927c368c0da808c81c3fcb0cf|2026-12-04T14:01:33+01:00|2026-12-04T14:01:33+01:00|EmnaJouini|Merge pull request #2 from emna-j/docs/contrat-qualite-v2
+8bb2128489be1be2e4400233cd9956fc2ed5669e|2026-12-04T13:59:40+01:00|2026-12-04T13:59:40+01:00|EmnaJouini|docs(quality): rewrite quality contract with thresholds
+df92883b4dcda14fa0e98e04ef31ef2eedebcd87|2026-11-26T23:06:28+01:00|2026-11-26T23:06:28+01:00|EmnaJouini|Initial commit
+
+========== COMMITS DE MERGE ==========
+4060add297617556062b331db487d176eac266f1|2026-12-04T19:00:19+01:00|Merge pull request #8 from emna-j/feature/oumayma-measure
+6d40e68dedf26d6fba5fb8f710388b9fec2d711b|2026-12-04T18:21:12+01:00|Merge pull request #7 from emna-j/feature/emna-security-define
+7a235e7637b09e0d5d80ddcd68ad2687ea119e04|2026-12-04T15:40:37+01:00|Merge pull request #6 from emna-j/docs/contrat-securite-emna
+4ce2da09c24a1782871d7d20d5161c9433856e7a|2026-12-04T15:03:46+01:00|Merge pull request #5 from emna-j/docs/mesures-v0-emna
+3cefbfde9731eca30fbc88de33b8c96b487d6a9a|2026-12-04T14:30:32+01:00|Merge pull request #4 from emna-j/docs/audit-devops
+7c954adc670669c4906265df86504963b9ff6cc6|2026-12-04T14:25:47+01:00|Merge pull request #3 from emna-j/docs/convention-travail
+fb6d1576fdc1771927c368c0da808c81c3fcb0cf|2026-12-04T14:01:33+01:00|Merge pull request #2 from emna-j/docs/contrat-qualite-v2
+
+========== TAGS ==========
+v0-baseline
+
+========== FICHIERS DE DEPLOIEMENT ET CI/CD ==========
+
+========== WORKFLOWS GITHUB ==========
+
+    $workflowDir = Join-Path $root ".github\workflows"
+
+    if (Test-Path $workflowDir) {
+        Get-ChildItem $workflowDir -File |
+        ForEach-Object {
+            "----- $($_.Name) -----"
+            Get-Content $_.FullName
+        }
+    } else {
+        "Aucun dossier .github/workflows trouvé."
+    }
+
+
+========== ETAT GIT (NON MODIFIE) ==========
+ M .gitignore
+ M docs/fiabilite/modele-qualite.md
+MM docs/qualite-utilisation/protocole.md
+MM docs/questionnaire/analyse.md
+ M package-lock.json
+ M package.json
+?? docs/mesures/
+?? infra/
+?? jest.config.js
+?? tests/
