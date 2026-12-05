@@ -1,0 +1,20 @@
+﻿{
+    "project":  "PFE-Backend-V0",
+    "version":  "v0-baseline",
+    "analysis_date":  "2026-12-05",
+    "quality_gate":  "Passed",
+    "bugs":  0,
+    "vulnerabilities":  0,
+    "security_hotspots":  3,
+    "hotspots_reviewed_percent":  0,
+    "security_review_rating":  "E",
+    "security_rating":  "A",
+    "reliability_rating":  "A",
+    "maintainability_rating":  "A",
+    "code_smells":  67,
+    "technical_debt":  "3h21min",
+    "coverage_percent":  0,
+    "lines_to_cover":  653,
+    "duplicated_lines_density_percent":  0,
+    "duplicated_blocks":  0
+}

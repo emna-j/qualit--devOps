@@ -1,0 +1,19 @@
+﻿{
+  "metric": "Deployment Frequency",
+  "baseline": "v0",
+  "measurement_status": "not_measurable",
+  "period": {
+    "start": "2026-11-26",
+    "end": "2026-12-05"
+  },
+  "documented_application_deployments": 0,
+  "deployment_frequency": null,
+  "unit": "deployments per week",
+  "environment": "local",
+  "reason": "Aucun déploiement applicatif vers un environnement cible n'est documenté dans les éléments examinés.",
+  "limitations": [
+    "L'historique Git ne constitue pas une preuve de déploiement.",
+    "Les démarrages locaux avec npm start ne sont pas comptabilisés comme des déploiements.",
+    "Les conteneurs SonarQube, OWASP ZAP et MongoDB sont des outils de mesure."
+  ]
+}
