@@ -35,9 +35,28 @@
 - Preuves : `securite/zap-baseline-v0.json` et `securite/zap-baseline-v0.html`.
 
 ## 5. SonarQube
-- Analyse non finalisée : authentification du scanner non résolue.
-- Aucun résultat SonarQube n'est déclaré dans cette baseline.
-- Cette mesure reste à compléter.
+
+- Version serveur : 9.9.8.100196.
+- Projet : `PFE-Backend-V0`.
+- Référence analysée : `v0-baseline` (`df92883`).
+- Fichiers indexés : 51, dont 41 fichiers JavaScript analysés.
+- Quality Gate : Passed.
+- Bugs : 0.
+- Vulnérabilités détectées : 0.
+- Security Hotspots : 3, avec 0 % examinés.
+- Security Review Rating : E.
+- Security Rating : A.
+- Reliability Rating : A.
+- Maintainability Rating : A.
+- Code Smells : 67.
+- Dette technique estimée : 3 h 21 min.
+- Duplication : 0 %.
+
+**Couverture :** 0 % affiché par SonarQube, car aucun rapport de couverture n'a été importé. 653 lignes sont à couvrir.
+
+**Interprétation :** le Quality Gate est passé et aucun bug ou vulnérabilité n'a été détecté par cette analyse. Toutefois, les trois Security Hotspots restent à examiner. Le résultat de couverture ne permet pas de conclure sur la couverture réelle des tests.
+
+- Preuve : `securite/sonar-summary-v0.json`..
 ## 6. Contrôles d'autorisation et accès aux propriétés
 
 Une analyse statique manuelle des routes, middlewares, contrôleurs et modèles a été réalisée.
@@ -65,10 +84,12 @@ Une analyse statique manuelle des routes, middlewares, contrôleurs et modèles 
 
 ## Conclusion
 
-Les mesures npm audit, Gitleaks, Semgrep et OWASP ZAP ont produit des rapports exploitables sur la baseline V0.
+Les mesures npm audit, Gitleaks, Semgrep, OWASP ZAP et SonarQube ont produit des résultats exploitables sur la baseline V0.
 
 L'analyse statique manuelle des autorisations a également identifié sept points à examiner, dont plusieurs risques potentiels de contrôle d'accès.
 
-L'analyse SonarQube n'a pas été finalisée en raison d'un problème d'authentification du scanner. Les tests dynamiques d'autorisation restent à réaliser.
+Les résultats mettent notamment en évidence des dépendances vulnérables, des alertes sur les en-têtes HTTP, des Security Hotspots non examinés et des problèmes potentiels de contrôle d'accès.
 
-Aucune correction du code source n'a été effectuée pendant cette phase de mesure. Les constats identifiés serviront de référence pour la phase IMPROVE.
+Les tests dynamiques d'autorisation restent à réaliser. Les résultats de mesure constituent la référence pour la phase ANALYZE, puis pour la phase IMPROVE.
+
+Aucune correction du code source n'a été effectuée pendant cette phase de mesure.
