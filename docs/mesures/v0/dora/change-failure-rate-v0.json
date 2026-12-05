@@ -1,0 +1,18 @@
+﻿{
+  "metric": "Change Failure Rate",
+  "baseline": "v0",
+  "measurement_status": "not_measurable",
+  "period": {
+    "start": "2026-11-26",
+    "end": "2026-12-05"
+  },
+  "documented_deployments": 0,
+  "failed_deployments": null,
+  "change_failure_rate_percent": null,
+  "reason": "Aucun historique de déploiements applicatifs documenté ne permet d'identifier les déploiements ayant provoqué un incident.",
+  "limitations": [
+    "Aucun dénominateur fiable n'est disponible pour calculer le taux.",
+    "L'absence de données ne signifie pas un taux d'échec de 0 %.",
+    "Les incidents, rollbacks et hotfixes ne peuvent pas être reliés à des déploiements documentés."
+  ]
+}
