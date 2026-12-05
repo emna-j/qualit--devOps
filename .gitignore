@@ -1,3 +1,17 @@
-node_modules/
+﻿node_modules/
 .env
 
+# Rapports temporaires de couverture
+coverage/
+
+# Sauvegardes locales des tests OneDrive
+tests-unit-onedrive-backup/
+tests-unit-reparsepoint-backup/
+
+# Preuves de mesure : sauvegardes et fichiers temporaires
+docs/mesures/audit-*/
+docs/mesures/**/archives/
+docs/mesures/**/coverage-global/
+
+__pycache__/
+*.pyc
