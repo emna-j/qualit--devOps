@@ -57,6 +57,24 @@
 **Interprétation :** le Quality Gate est passé et aucun bug ou vulnérabilité n'a été détecté par cette analyse. Toutefois, les trois Security Hotspots restent à examiner. Le résultat de couverture ne permet pas de conclure sur la couverture réelle des tests.
 
 - Preuve : `securite/sonar-summary-v0.json`..
+### 5.1. Détail des Security Hotspots
+
+L'analyse SonarQube a identifié trois Security Hotspots. Ces alertes nécessitent une revue afin de déterminer si elles représentent effectivement un risque exploitable. Elles ne constituent pas automatiquement des vulnérabilités confirmées.
+
+| ID | Fichier | Règle SonarQube | Constat | Risque potentiel |
+|---|---|---|---|---|
+| SH-01 | `middlewares/multer.js` | `javascript:S5693` | Limite de taille des contenus téléversés à vérifier. | Consommation excessive de mémoire, de stockage ou de ressources lors de l'envoi de fichiers volumineux. |
+| SH-02 | `models/User.js` | `javascript:S5852` | Expression régulière utilisée pour valider les adresses e-mail. | Temps de traitement excessif sur certaines entrées malformées (risque ReDoS). |
+| SH-03 | `middlewares/multer.js` | `javascript:S2245` | Utilisation de `Math.random()` pour générer une partie du nom du fichier. | Prévisibilité potentielle des noms de fichiers si ceux-ci sont accessibles ou devinables. |
+
+**État de la revue :** les trois hotspots sont affichés avec le statut `To review` dans SonarQube. Leur exploitation réelle n'a pas encore été confirmée.
+
+**Actions envisagées pour la phase IMPROVE :**
+- SH-01 : vérifier et définir des limites explicites sur la taille et le nombre de fichiers téléversés.
+- SH-02 : examiner et simplifier la validation des adresses e-mail afin d'éviter les expressions régulières coûteuses.
+- SH-03 : envisager un générateur cryptographiquement sécurisé, tel que `crypto.randomUUID()`, pour générer les noms de fichiers.
+
+**Preuve :** résultats des trois Security Hotspots dans SonarQube, projet `PFE-Backend-V0`, analyse `v0-baseline` du 5 décembre 2026.
 ## 6. Contrôles d'autorisation et accès aux propriétés
 
 Une analyse statique manuelle des routes, middlewares, contrôleurs et modèles a été réalisée.
