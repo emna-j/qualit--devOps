@@ -1,0 +1,261 @@
+#!/usr/bin/env python3
+"""Assemble docs/rapport/analyze.md à partir des CSV et vérifie la cohérence du plan d'action."""
+import csv
+from pathlib import Path
+ROOT = Path(__file__).resolve().parents[2]
+A = ROOT / "docs/analyse"
+
+def read(p):
+    with open(p, encoding="utf-8", newline="") as f:
+        return list(csv.DictReader(f))
+
+def md(header, rows):
+    esc = lambda c: str(c).replace("|", "\\|").replace("\n", " ")
+    out = ["| " + " | ".join(header) + " |", "|" + "|".join("---" for _ in header) + "|"]
+    out += ["| " + " | ".join(esc(c) for c in r) + " |" for r in rows]
+    return "\n".join(out)
+
+par = read(A / "pareto-resultats.csv")
+parm = read(A / "pareto-resultats-mesure-seule.csv")
+plan = read(A / "plan-action.csv")
+data = read(A / "pareto-donnees.csv")
+
+def rank(rows, k):
+    return [r["motif"] for r in sorted([x for x in rows if x["bareme"] == k], key=lambda x: -float(x["score"]))]
+
+def merged(rows):
+    by = {}
+    for r in rows:
+        by.setdefault(r["motif"], {})[r["bareme"]] = r
+    rk = {k: rank(rows, k) for k in ("A", "B")}
+    order = rk["A"]
+    return [[m, by[m]["A"]["frequence"], by[m]["A"]["score"], by[m]["A"]["part_pct"] + " %", rk["A"].index(m) + 1,
+             by[m]["B"]["score"], by[m]["B"]["part_pct"] + " %", rk["B"].index(m) + 1] for m in order], by
+
+H = ["Motif", "Fréq.", "Score A", "Part A", "Rang A", "Score B", "Part B", "Rang B"]
+tab_all, by_all = merged(par)
+tab_mes, by_mes = merged(parm)
+rankA, rankB = rank(par, "A"), rank(par, "B")
+rankAm, rankBm = rank(parm, "A"), rank(parm, "B")
+pos = lambda lst, m: lst.index(m) + 1 if m in lst else "-"
+ctrl = "Contrôle d'accès et authentification"
+DEP, HYG = "Dépendances vulnérables", "Hygiène du dépôt"
+FNC = "Taille et complexité des fonctions"
+four = [("A, avec estimations", rankA), ("B, avec estimations", rankB), ("A, mesures seules", rankAm), ("B, mesures seules", rankBm)]
+dep_ranks = [pos(l, DEP) for _, l in four]
+hyg_ranks = [pos(l, HYG) for _, l in four]
+top3_ok = all(r <= 3 for r in dep_ranks + hyg_ranks)
+hyg_txt = ", ".join(f"{r}e ({n})" for r, (n, _) in zip(hyg_ranks, four))
+dep_txt = ", ".join(f"{r}e" for r in dep_ranks)
+
+# --- Vérifications du plan ---
+MOTIF2PLAN = {"Dépendances vulnérables": ["P07"], "Hygiène du dépôt": ["P08"], "Duplication": ["P14", "P15"],
+              ctrl: ["P01"], "Hotspots Sonar non examinés": ["P09"], "Configuration HTTP (ZAP)": ["P17"],
+              "Gestion d'erreurs (HTTP 500)": ["P02"], "Démarrage cassé sous Linux": ["P06"], "Traçabilité absente": ["P18"],
+              "Taille et complexité des fonctions": ["P15"]}
+ids = {p["id"] for p in plan}
+motifs = {r["motif"] for r in data if r["severite"] != "a_ventiler"}
+checks = []
+checks.append(("Chaque motif du Pareto est couvert par au moins une action",
+               all(m in MOTIF2PLAN and all(i in ids for i in MOTIF2PLAN[m]) for m in motifs),
+               ", ".join(sorted(motifs - set(MOTIF2PLAN)) or ["aucun motif sans action"])))
+MAN = ["workflow_git", "tests", "ci", "docker", "cd", "iac", "devsecops"]
+miss = [m for m in MAN if not any(p["manoeuvre"] == m for p in plan)]
+checks.append(("Les 7 manœuvres de la phase Improve figurent dans le plan", not miss, "manquantes : " + (", ".join(miss) or "aucune")))
+checks.append(("Chaque action a un responsable nommé (un seul nom)", all(p["responsable"] in {"Emna", "Oumayma", "Mahran"} for p in plan), ""))
+checks.append(("Chaque action a une métrique témoin, une cause racine et une cible",
+               all(p["metrique_temoin_v0"] and p["cause_racine"] and p["cible_v1"] for p in plan), ""))
+load = {n: sum(1 for p in plan if p["responsable"] == n) for n in ("Emna", "Oumayma", "Mahran")}
+checks.append(("Répartition équilibrée des actions (écart max. ≤ 3)", max(load.values()) - min(load.values()) <= 3, ", ".join(f"{n} : {c}" for n, c in load.items())))
+for c in checks:
+    print(("OK  " if c[1] else "KO  ") + c[0] + (" — " + c[2] if c[2] else ""))
+
+GATE = {"P01": ("Tests SEC-A1, SEC-C1, SEC-I1 = 100 %", "oui"), "P02": ("Tests REL-TF-01 et SEC-A1", "oui"),
+        "P03": ("Couverture ≥ 60 % lignes, ≥ 50 % branches (c8 puis Sonar)", "oui"),
+        "P04": ("Règle de branche : main protégée, fusion par PR (énoncé 4.1)", "règle Git"),
+        "P05": ("Pipeline en stages avec échec réel (énoncé 4.3)", "oui (pipeline)"),
+        "P06": ("REL-AV-01 : smoke test après déploiement ; REL-MAT-02 mesuré", "oui (smoke test)"),
+        "P07": ("npm audit --omit=dev --audit-level=high", "oui"), "P08": ("Gitleaks : 0 secret non justifié", "oui"),
+        "P09": ("Sonar : hotspots 100 % examinés (SEC-A6)", "oui"), "P10": ("docker compose up sur poste vierge (énoncé 4.4)", "démo"),
+        "P11": ("Déploiement staging automatisé (énoncé 4.5)", "démo"), "P12": ("Environnement reconstructible (énoncé 4.6)", "démo"),
+        "P13": ("Smoke test /health : REL-AV-01 = 100 %", "oui"), "P14": ("Sonar MOD-1 ≤ 3 % ; MOD-4 mesuré", "MOD-1 oui ; MOD-4 non"),
+        "P15": ("lizard -C 15 -w (ANA-1)", "oui"), "P16": ("Quality Gate Sonar personnalisé (§8.1)", "oui"),
+        "P17": ("ZAP baseline (SEC-RS3)", "non (mesuré)"), "P18": ("SEC-R1 mesuré", "non (mesuré)")}
+
+
+churn = {r["fichier"]: r for r in read(A / "churn-origine.csv")}
+def ch(f):
+    r = churn[f]
+    return f"{r['commits']} commits, {r['auteurs']} auteur(s), {int(r['lignes_ajoutees']) + int(r['lignes_supprimees'])} lignes ; {r['premiere'][8:]}/{r['premiere'][5:7]} → {r['derniere'][8:]}/{r['derniere'][5:7]}"
+
+def top3_both(par_rows):
+    ra, rb = rank(par_rows, "A"), rank(par_rows, "B")
+    return [m for m in ra[:3] if m in rb[:3]]
+def n80(par_rows, b):
+    return next(i + 1 for i, r in enumerate([x for x in par_rows if x["bareme"] == b]) if float(r["cumul_pct"]) >= 80)
+dom = top3_both(par)
+domm = top3_both(parm)
+
+L = []
+w = L.append
+w("# Chapitre 5 — Analyze : identifier les causes racines\n")
+w("> Projet de fin de module DevOps & Qualité du Logiciel — PFE Tracker Backend. Phase collective (Define et Analyze sont notées collectivement). "
+  "Ce chapitre est généré par `scripts/analyse/build_analyze.py` à partir des fichiers de `docs/analyse/` ; relancer les scripts après toute mise à jour des données.\n")
+w("## 5.1 Démarche d'analyse\n")
+w("L'analyse exploite les mesures de la phase MEASURE (référence `v0-baseline`, commit `df92883`), le contrat qualité v1.0 et l'**historique Git complet du dépôt d'origine** `inesCherif/pfe-backend-2026` "
+  "(clone complet, non superficiel ; HEAD `6686598`). Les volets Qualité et DevOps sont interprétés ensemble : chaque défaut est relié à une cause racine, puis à une action DevOps, puis à une condition du Quality Gate. "
+  "Aucun correctif n'est appliqué au produit pendant cette phase. Les commandes et résultats bruts figurent dans `docs/analyse/historique-origine.md`.\n")
+w("**Concordance origine / baseline (vérifiée).** Le tag `v0-baseline` (objet de tag `fc5653b`, commit `df92883`) et le HEAD du dépôt d'origine (`6686598`) pointent vers **le même arbre Git** (`b4e3d58ef9d0d2725a3dae73d70665867e0236e1`) : "
+  "`git diff --quiet v0-baseline^{tree} origin/main^{tree}` renvoie 0. Les mesures V0 portent donc sur le code dont l'historique est analysé ici. "
+  "Les constats propres à l'origine (nombre de commits, auteurs, dates) sont ceux de l'application d'origine, pas ceux du dépôt de l'équipe, dont le premier commit date du 26/11/2026.\n")
+w("**Niveaux de confiance.** *mesuré* : produit par un outil (npm audit, Sonar, ZAP, jscpd, git) ; *vérifié code* : établi par lecture du code d'origine (`git grep`, numéro de ligne cité), sans exécution ; *estimé* : non vérifié (marqué comme tel dans le texte).\n")
+w("**Limites de données :**\n")
+w("- **L1 — Levée.** Historique d'origine exploité : 97 commits (66 hors fusions, 31 fusions) du 19/10/2025 au 07/12/2025, 58 fichiers suivis, 20 pull requests numérotées (#1 à #20). La fréquence de modification par fichier est calculée (`churn-origine.csv`). "
+  "Restent hors d'atteinte : les approbations de PR (non stockées dans Git) et tout déploiement (aucun n'est tracé).")
+w("- **L2 — Levée.** Lizard 1.26.1 a été exécuté sur `v0-baseline` (101 fonctions, 1 912 NLOC de fonctions ; `docs/mesures/v0/maintenabilite/lizard.csv`, agrégé par `scripts/analyse/lizard_par_fichier.py`). "
+  "Limite résiduelle : mesure faite sous Windows (PowerShell 5.1), le contrat prévoyant un environnement Linux.")
+w("- **L3 — Export Sonar par règle, sévérité et fichier non réalisé** : les 67 code smells sont exclus du Pareto (ligne D17), faute de sévérité.")
+w("- **L4 — Tests d'autorisation dynamiques non exécutés sur v0.** Les constats d'autorisation (SEC-A1, SEC-A2 et SEC-01 à SEC-05 du rapport de sécurité V0, §6) reposent sur une lecture du code, confirmée ligne par ligne dans le code d'origine (D12 à D22). "
+  "SEC-06 (incohérence entre documentation et rôle) et SEC-07 (propriété `project` absente du schéma Meeting, à confirmer en exécution) ne sont pas comptés au Pareto. SEC-C1, SEC-I1 et SEC-I3 restent à tester.")
+w("- **L5 — Barème de gravité = convention d'équipe** (voir 5.2), à valider ; deux barèmes sont donc comparés.")
+w("- **L6 — Semgrep et ZAP partiellement couverts.** Semgrep a été exécuté (`p/security-audit`, 23 règles, 0 finding, 3 fichiers de plus de 1 Mo ignorés) : ces règles ne détectent pas les défauts d'autorisation métier relevés ici, donc « 0 finding » n'infirme aucun constat. "
+  "ZAP baseline a été exécuté sans authentification (62 PASS, 6 WARN) ; un scan authentifié n'a pas été réalisé.")
+w("- **L7 — Identités d'auteurs Git** (10 adresses, 7 noms distincts hors fusions) non rapprochées des membres de l'équipe ; à confirmer pour le point D1 du contrat (voir 5.8).\n")
+w("## 5.2 Pareto des défauts\n")
+w("**Méthode.** Les défauts dénombrables relevés en MEASURE et vérifiés dans le code d'origine sont regroupés par motif récurrent (`docs/analyse/pareto-donnees.csv` : une ligne par défaut avec sa source, sa fréquence, sa sévérité et sa confiance). "
+  "Score d'un motif = somme de (fréquence × poids de la sévérité). Deux barèmes testent la robustesse : **A** linéaire (low 1, medium 2, high 3, critical 4) et **B** géométrique (1, 3, 9, 27). "
+  "Les défauts systémiques (aucun test, aucune CI, aucun Docker, aucun /health) n'ont pas de fréquence dénombrable : ils sont traités par les Ishikawa (5.3) et le cycle de vie DevOps (5.5). "
+  "Calcul reproductible : `python3 scripts/analyse/pareto.py`.\n")
+w("**Résultat (mesuré + vérifié code ; code smells Sonar exclus).**\n")
+w("Les colonnes « Rang » classent les motifs par score dans chaque barème ; les courbes de cumul (seuil 80 %) figurent sur les graphiques.\n")
+w(md(H, tab_all) + "\n")
+w("![Pareto](../analyse/pareto.png)\n")
+w("**Contrôle de robustesse : lignes produites par outil seules (lectures de code retirées).**\n")
+w(md(H, tab_mes) + "\n")
+w("![Pareto, lignes mesurées par outil seules](../analyse/pareto-mesure-seule.png)\n")
+w("**Lecture.**\n")
+w(f"- **Motifs dominants** (dans les trois premiers rangs des deux barèmes) : {', '.join(dom)}. "
+  f"Il faut {n80(par, 'A')} motifs sur {len({r['motif'] for r in par})} (barème A) et {n80(par, 'B')} (barème B) pour atteindre 80 % du score : la concentration est moins forte qu'un 20/80 strict.")
+w(f"- **Dépendances vulnérables** : rang {pos(rankA, DEP)} (A) et {pos(rankB, DEP)} (B) ; rang {pos(rankAm, DEP)} dans les deux calculs par outil seuls. Motif le plus robuste.")
+w(f"- **Contrôle d'accès et authentification** : rang {pos(rankA, ctrl)} (A) et {pos(rankB, ctrl)} (B). Son poids vient de lignes « vérifié code » : inscription avec rôle d'encadrant (userValidation.js:12), "
+  "5 routes User Stories sans JWT (routes/userStory.js, aucun JWT global dans app.js), 4 constats d'autorisation sur les réunions et les validations (SEC-01 à SEC-04 du rapport d'Emna, retrouvés ligne par ligne dans le code d'origine), mot de passe dès 6 caractères, aucune limitation des tentatives. "
+  "Il n'apparaît pas dans le calcul par outil seuls, car aucun outil ne l'a mesuré : les tests d'autorisation (L4) confirmeront ou corrigeront le rang, mais les constats eux-mêmes sont lisibles dans le code.")
+w(f"- **Hygiène du dépôt** : rang {pos(rankA, HYG)} (A) et {pos(rankB, HYG)} (B) ; rang {pos(rankAm, HYG)} (A) et {pos(rankBm, HYG)} (B) par outil seuls. **Duplication** : rang {pos(rankA, 'Duplication')} (A) et {pos(rankB, 'Duplication')} (B) avec les 12 contrôles de propriété copiés.")
+w(f"- Le **démarrage cassé sous Linux** ne compte qu'une occurrence, mais son poids de gravité l'amène au rang {pos(rankB, 'Démarrage cassé sous Linux')} (barème B) : un défaut unique peut bloquer toute la chaîne (CI, Docker, déploiement).")
+w(f"- **Taille et complexité des fonctions** (Lizard) : rang {pos(rankA, FNC)} (A) et {pos(rankB, FNC)} (B). Le problème est la taille plus que la complexité : CCN moyenne 2,4, une seule fonction au-dessus de 15 (CCN 19, `controllers/ValidationController.js`, 104 lignes, créée le 07/12), "
+  "tandis que deux gabarits HTML de `utils/report.js` (`generateProjectHtml` 352 NLOC, `generateSprintHtml` 287 NLOC) concentrent 639 des 852 NLOC de fonctions du fichier (75 %). "
+  "Au sens du contrat, ANA-2 est respectée (97 % des fonctions ≤ 50 NLOC pour une cible de 90 %) ; seule la limite dure d'ANA-1 (aucune fonction > 15) est franchie.")
+w("- Les conclusions restent provisoires tant que les 67 code smells Sonar ne sont pas ventilés (L3).\n")
+w("## 5.3 Analyse causes-effets — Ishikawa\n")
+w("Trois défauts dominants ou structurants sont analysés (6 branches : méthodes, outils, personnes, environnement, mesure, code/architecture). "
+  "**[V]** = cause vérifiée (preuve citée : historique Git d'origine, code d'origine, README, mesures V0). **[H]** = hypothèse non confirmable avec les données disponibles.\n")
+w("### Défaut 1 — Contrôle d'accès et authentification insuffisants\n")
+w("![Ishikawa 1](../analyse/ishikawa-1-controle-acces.png)\n")
+w("### Défaut 2 — Défauts de fiabilité non détectés avant livraison (A-01, A-02, A-03)\n")
+w("![Ishikawa 2](../analyse/ishikawa-2-fiabilite.png)\n")
+w("### Défaut 3 — Maintenabilité dégradée (duplication, module surdimensionné)\n")
+w("![Ishikawa 3](../analyse/ishikawa-3-maintenabilite.png)\n")
+w("**Causes racines retenues et lien avec Improve.** Les trois diagrammes convergent vers trois causes organisationnelles : (1) aucun contrôle automatique ni revue effective avant fusion (PR fusionnées en 2 min 10 s en médiane, aucune CI, seul test supprimé en 2 jours), "
+  "(2) un travail par équipes de fonctionnalités parallèles sans composant partagé (README : un fichier de validation par équipe ; 4 copies du validateur par 4 auteurs), "
+  "(3) une livraison concentrée en fin de période (76 des 97 commits, soit 78 %, entre le 1er et le 7 décembre). "
+  "Elles se corrigent par des pratiques DevOps : PR relues et branche protégée, CI avec tests et analyses, Docker, modules communs.\n")
+w("**Statut des hypothèses après examen de l'historique d'origine.**\n")
+w(md(["Hypothèse", "Statut", "Preuve ou raison"], [
+    ["Pression de la date de rendu", "Confirmée", "76 des 97 commits (78 %) et les 20 PR entre le 04 et le 07/12 ; au plus 8 commits par semaine avant la dernière (W42 à W48), aucun en W45"],
+    ["Absence de tests", "Confirmée", "Seul fichier de test (`tests/user-validation-test.js`) ajouté le 24/10 (f41852a), supprimé le 26/10 (dd13c1b) ; `npm test` placeholder"],
+    ["Erreur de jwt.verify() traitée en 500 (A-02, A-03)", "Confirmée", "auth.js:24 sous `catchAsync` transmet l'erreur ; errorHandler.js ne traite que ZodError, ValidationError et le code 11000, le reste prend le statut 500 par défaut"],
+    ["Pas de middleware d'autorisation de propriété", "Confirmée, chiffre corrigé", "12 comparaisons de propriété dans 5 contrôleurs (et non ×8, estimation initiale) ; `meetingController.js` n'en contient aucune ; auth.js ne contrôle que le rôle"],
+    ["Pas de revue de code avant fusion", "Non démontrable (indice fort)", "20 PR fusionnées, délai médian premier commit → fusion 2 min 10 s, 14 sur 20 en 10 min ou moins ; les approbations ne sont pas dans Git"],
+    ["Import `sprint.js` : développement sur système insensible à la casse (A-01)", "Hypothèse", "Import minuscule introduit le 02/12 (9541662) par un auteur différent de celui du fichier `Sprint.js` (63e670a, 16/11) ; les imports de controllers/sprint.js et task.js sont corrects ; l'environnement de l'auteur est inconnu"],
+    ["Pas de responsable transversal sécurité / authentification", "Non vérifiable", "Organisation de l'équipe d'origine absente de Git"],
+    ["Compétences sécurité inégales entre équipes", "Non vérifiable", "Aucune donnée sur les compétences"]]) + "\n")
+w("## 5.4 Points chauds de dette technique\n")
+w("**Méthode** (énoncé 3.3) : croiser les fichiers mal notés par les outils avec les fichiers les plus modifiés dans Git. "
+  "Historique analysé : `git log --no-merges --numstat` sur le dépôt d'origine, du 19/10/2025 au 07/12/2025 (`docs/analyse/churn-origine.csv`).\n")
+w("**Signaux** : S1 défaut de sécurité ou de fiabilité rattaché au fichier ; S2 duplication (jscpd, revue) ; S3 taille ou complexité (Lizard : fonction de CCN > 15 ou de plus de 50 NLOC) ; S4 couplage sortant ≥ 6 dépendances (Madge) ; S5 latence la plus élevée (p95). "
+  "**Mal noté** : risque élevé = 2 signaux ou plus, ou un signal S1 de gravité critique ; moyen = 1 signal.\n")
+w("**Très modifié** (règle fixée avant le classement, appliquée aux 47 fichiers JavaScript touchés) : au moins **4 commits** (3e quartile = 4) **ou** au moins **244 lignes ajoutées + supprimées** (3e quartile = 244). "
+  "Le critère en lignes compense le fait que 78 % des commits tombent en une semaine : un fichier créé le 02/12 n'a pas pu accumuler beaucoup de commits. "
+  "**Décision** : mal noté et très modifié = **point chaud** ; mal noté et peu modifié = **peut attendre**, sauf défaut de sécurité de gravité élevée ou critique, que la stabilité ne dégrade pas. "
+  "*Amendement* : l'exception ne couvrait d'abord que les défauts critiques ; elle couvre aussi les défauts élevés depuis l'intégration des constats SEC-01 à SEC-04, sans quoi les fichiers des réunions (créés les 06 et 07/12, donc sans ancienneté pour accumuler des commits) seraient classés « peut attendre » malgré un risque d'accès non autorisé.\n")
+w(md(["Fichier / module", "Signaux relevés (source)", "Modifications Git (origine)", "Risque", "Décision"], [
+    ["utils/report.js", "S1 : crash d'import A-01 ; injection HTML SEC-I3 (estimé). S3 mesuré (Lizard) : 17 fonctions, CCN moyen 2,4, max 7, mais `generateProjectHtml` 352 et `generateSprintHtml` 287 NLOC (75 % des NLOC de fonctions du fichier) ; aucun test", ch("utils/report.js"), "Élevé", "**Point chaud** n°1 : tests unitaires puis extraction des gabarits HTML en fonctions courtes (P03, P15) ; la complexité n'est pas en cause, la taille oui"],
+    ["controllers/ValidationController.js", "S1 : SEC-04 (validations lisibles sans contrôle du projet, l.120) ; SEC-03 (contrôle réunion / projet commenté, l.86-89). S3 mesuré : **seule fonction CCN > 15** (CCN 19, 81 NLOC, l.7-110)", ch("controllers/ValidationController.js"), "Élevé", "**Point chaud** : tests d'autorisation, rétablissement du contrôle, découpage de la fonction (P01, P15) ; fichier créé le 07/12"],
+    ["controllers/meetingController.js ; routes/meetingRoutes.js ; models/Meeting.js", "S1 : SEC-01 (`Meeting.find()` sans filtre, l.20) ; SEC-02 (lecture, modification avec `req.body`, suppression par identifiant sans contrôle de propriété, l.25-37)", f"{ch('controllers/meetingController.js')} ; {ch('routes/meetingRoutes.js')} ; {ch('models/Meeting.js')}", "Élevé", "Peu modifiés selon la règle (3, 3 et 2 commits ; moins de 244 lignes) mais **correctif maintenu** (P01) au titre de l'exception : fichiers créés les 06 et 07/12, risque d'accès non autorisé"],
+    ["routes/userStory.js", "S1 critique : 5 routes sans JWT (vérifié code)", ch("routes/userStory.js"), "Élevé", "**Point chaud** : correctif d'authentification et tests d'autorisation (P01)"],
+    ["routes/reports.routes.js", "S2 : clones jscpd. S1 : téléversement, SEC-RS4 (estimé)", ch("routes/reports.routes.js"), "Élevé", "**Point chaud** (P14) ; tests de téléversement"],
+    ["controllers/reports.controller.js", "S2 : clones jscpd. S4 : 6 dépendances", ch("controllers/reports.controller.js"), "Élevé", "**Point chaud** (P14)"],
+    ["controllers/dashboard.js", "S4 : 6 dépendances. S5 : p95 98,15 ms sur /api/dashboard", ch("controllers/dashboard.js"), "Élevé", "**Point chaud** : tests ; aucun refactoring de performance (PERF-1 non bloquant) ; 5 commits le même jour (06/12)"],
+    ["controllers/task.js", "S2 : clones jscpd", ch("controllers/task.js"), "Moyen", "**Point chaud** moyen : traité avec P14"],
+    ["middlewares/auth.js", "S1 : l'erreur de jwt.verify (ligne 24) part vers le gestionnaire d'erreurs", ch("middlewares/auth.js"), "Moyen", "**Point chaud** moyen : P02 et tests ; 4 auteurs différents"],
+    ["validations/sprintValidation.js", "S2 : validateur d'identifiant dupliqué (1 des 4)", ch("validations/sprintValidation.js"), "Moyen", "**Point chaud** moyen : validateur commun (P14)"],
+    ["app.js", "S4 : 11 dépendances (maximum)", ch("app.js"), "Moyen", "**Point chaud** par la règle (21 commits, 7 auteurs) mais 91 lignes seulement : fichier de câblage des routes. Aucun refactoring ; couvert par les tests d'intégration (P03)"],
+    ["validations/userValidation.js ; controllers/auth.js", "S1 critique : rôle d'encadrant accepté à l'inscription (userValidation.js:12 ; auth.js:8)", f"{ch('validations/userValidation.js')} ; {ch('controllers/auth.js')}", "Élevé", "Stable depuis le 26/10 mais **correctif maintenu** (P01) : la stabilité n'atténue pas un défaut de sécurité critique"],
+    ["middlewares/errorHandler.js", "S1 : erreurs JWT traitées en 500 (confirmé)", ch("middlewares/errorHandler.js"), "Moyen", "Peu modifié : **correctif ciblé P02**, pas de refactoring"],
+    ["controllers/project.js ; validations/projectValidation.js", "S2 : clones jscpd ; validateur d'identifiant dupliqué", f"{ch('controllers/project.js')} ; {ch('validations/projectValidation.js')}", "Moyen", "**Peut attendre** : un seul commit chacun, inchangés depuis le 26/10. Seul le remplacement du validateur par le module commun (P14) les touche."]]) + "\n")
+w("**Très modifiés sans signal d'outil** (aucune décision ; Lizard ne relève aucune fonction > 15 CCN ni > 50 NLOC dans ces fichiers ; à surveiller après l'export Sonar) : "
+  f"`routes/sprint.js` ({ch('routes/sprint.js')}) ; `models/userStory.js` ({ch('models/userStory.js')}) ; `package-lock.json` (11 commits, fichier généré, hors analyse).\n")
+w("## 5.5 Analyse du cycle de vie DevOps\n")
+w("Seules des données observables sont utilisées ; aucune durée n'est inventée. Le temps entre l'introduction d'un défaut et sa détection n'est pas mesurable : aucun horodatage de détection n'existe. "
+  "Sauf mention contraire, les chiffres viennent de l'historique Git d'origine (`docs/analyse/historique-origine.md`). "
+  "Le délai commit → fusion de la PR #8 du dépôt de l'équipe (médiane 13 min 11 s sur 3 commits, `bilan-lead-time-proxy-20261205.md`) mesure le travail de mesure de l'équipe et non l'application : il n'est pas utilisé ici. "
+  "DORA-DF, DORA-CFR et DORA-MTTR sont déclarés non mesurables par le rapport DORA V0 de l'équipe, ce qui est cohérent avec les constats ci-dessous.\n")
+w(md(["Étape", "Constat observable en V0", "Où le feedback manque", "Pratique corrective"], [
+    ["Git et revue", "97 commits en 50 jours (19/10 → 07/12) : 66 hors fusions, 31 fusions ; 20 PR (#1 à #20, toutes du 04 au 07/12) ; 8 branches `feat/*` ; 3 commits sur 66 respectent le format conventionnel ; "
+     "DORA-LT (commit → fusion) : médiane 2 min 10 s sur 20 PR (14 en 10 min ou moins, 3 au-delà de 24 h, maximum 928 h) ; 76 commits sur 97 entre le 1er et le 7/12",
+     "Aucune approbation de revue visible ; fusions presque immédiates", "Branches, PR relues, main protégée, commits conventionnels (P04)"],
+    ["Build", "Aucun Dockerfile", "Build non reproductible", "Dockerfile multi-stage (P10)"],
+    ["Tests", "Aucun test automatisé ; `npm test` = placeholder ; le seul fichier de test a été ajouté le 24/10 et supprimé le 26/10 ; tests Postman manuels (README)", "Aucun filet de sécurité", "Tests unitaires et d'intégration, c8 (P03)"],
+    ["Intégration continue", "Aucun dossier `.github` ni pipeline dans l'historique ; le crash Linux n'a été détecté que lors des mesures", "Aucun retour automatique après un commit", "Pipeline en stages (P05)"],
+    ["Déploiement", "Aucun déploiement documenté : DORA-DF et DORA-CFR non mesurables. Indice de reprise : 15 des 66 commits hors fusions contiennent « fix » (23 %), ce qui n'est pas un taux d'échec de déploiement", "Aucun registre de déploiement", "CD vers staging (P11)"],
+    ["Supervision", "Aucun /health ; seules / et /api-docs répondent ; 7 appels `console.*` et aucune bibliothèque de journalisation", "Disponibilité non mesurable", "/health et smoke test (P13)"],
+    ["Secrets et dépôt", "82 détections historiques (artefacts de mesure) ; 10 PDF suivis par Git dans `storage/uploads` (ajoutés les 04 et 07/12) ; `.gitignore` limité à `node_modules/` et `.env` ; pas de `.env.example`", "Aucun contrôle automatique", "Gitleaks en CI, .gitignore, .env.example (P08)"],
+    ["Rétablissement", "Aucun incident daté : DORA-MTTR non mesurable (N/A justifié)", "Détection non tracée", "Convention fix: / revert (0 revert dans l'historique), suivi des incidents"]]) + "\n")
+w("**Cause d'échec de déploiement la plus nette** : l'import `../models/sprint.js` (fichier `Sprint.js`), introduit le 02/12 dans `utils/report.js` (9541662), empêche le démarrage sous Linux ; tout conteneur Linux échouerait dès le premier déploiement. "
+  "Seule une CI sous Linux l'aurait détecté (P05, P06).\n")
+w("## 5.6 Plan d'action priorisé\n")
+w("Chaque action est reliée à un défaut mesuré ou vérifié en V0 et à une métrique témoin. **Priorité 1** : motifs dominants du Pareto et prérequis de la chaîne (tests, CI, démarrage) ; **2** : industrialisation et défauts secondaires ; **3** : verrouillage (Control) et défauts à faible poids. "
+  "Les responsables sont proposés selon les spécialités du contrat et restent à valider par l'équipe.\n")
+w(md(["ID", "Défaut", "Métrique témoin (V0)", "Cause racine", "Action corrective", "Cible V1", "Resp.", "Prio."],
+     [[p["id"], p["defaut"], p["metrique_temoin_v0"], p["cause_racine"], p["action"], p["cible_v1"], p["responsable"], p["priorite"]] for p in plan]) + "\n")
+w("### Matrice de traçabilité : défaut → action → condition du Quality Gate\n")
+w(md(["Action", "Défaut", "Condition de contrôle", "Bloquant ?"], [[p["id"], p["defaut"], GATE[p["id"]][0], GATE[p["id"]][1]] for p in plan]) + "\n")
+w("Toute modification d'une cible du contrat qualité suit la règle du §8.3 (commit `docs(quality): …` avec justification, PR relue, accord écrit des trois membres pour un assouplissement).\n")
+w("## 5.7 Décisions et éléments volontairement non corrigés\n")
+w(md(["Élément", "Décision", "Justification"], [
+    ["OO-1 : LCOM, DIT", "Rapportés avant/après, sans cible", "Une seule classe (AppError), 9 schémas Mongoose déclaratifs : valeurs non informatives ; compensées par des métriques de modules (Lizard, Madge)"],
+    ["Lighthouse sur /api-docs", "Non réalisé", "API sans interface web : mesurerait Swagger UI"],
+    ["PERF-1 (latence)", "Mesure d'appui non bloquante", "Rapidité jugée la moins importante par les répondants (2,17/5) ; écart de latence V0 faible entre endpoints"],
+    ["DORA-MTTR", "N/A justifié", "Aucun incident daté ni correction associée dans l'historique disponible ; 0 revert"],
+    ["DORA-DF et DORA-CFR", "N/A justifié", "Aucun déploiement tracé dans l'historique d'origine ; mesurables seulement après P11"],
+    ["Réutilisabilité (ISO 25010)", "Écartée", "API à usage unique (à confirmer avec l'enseignant, D7)"],
+    ["Documentation insuffisante (5/6 répondants)", "Traitée par le README final, sans seuil bloquant", "Règle de pérennisation de l'énoncé §5.4"],
+    ["controllers/project.js et validations/projectValidation.js", "Peut attendre", "Mal notés (clones, validateur dupliqué) mais un seul commit chacun, inchangés depuis le 26/10 ; touchés seulement par P14"],
+    ["routes/sprint.js, models/userStory.js", "Aucune décision", "Très modifiés mais sans défaut relevé par les outils, Lizard compris ; à recroiser après l'export Sonar"],
+    ["ANA-2 (taille des fonctions)", "Seuil du contrat respecté, mesure rapportée", "97 % des fonctions ≤ 50 NLOC pour une cible de 90 % ; seules les deux fonctions extrêmes de `utils/report.js` et celle de `ValidationController.js` sont traitées (P15)"],
+    ["SEC-06 (documentation et rôle de la route des versions de rapports) et SEC-07 (propriété `project` du modèle Meeting)", "Non comptés au Pareto", "SEC-06 est une incohérence de documentation et non un défaut mesurable ; SEC-07 est « à confirmer en exécution » dans le rapport de sécurité V0. Tous deux sont repris par P01 pour vérification"],
+    ["Code smells Sonar (67)", "Traitement différé", "Ventilation par règle et sévérité à faire (L3) avant de décider de les corriger"],
+    ["Hébergement, client front-end, configuration Atlas", "Hors périmètre", "Contrat qualité §1 ; aucune fonctionnalité métier nouvelle"]]) + "\n")
+w("## 5.8 Validation de la phase Analyze\n")
+w("**Contrôles automatiques** (exécutés par `build_analyze.py` sur `plan-action.csv`) :\n")
+for c in checks:
+    w(f"- [{'x' if c[1] else ' '}] {c[0]}" + (f" — {c[2]}" if c[2] else ""))
+w("")
+w("**Vérifications déjà faites (preuves dans le dépôt) :**\n")
+for t in ["Lizard exécuté et intégré (ANA-1 : 1 fonction CCN 19 ; ANA-2 : 3 fonctions > 50 NLOC) — `docs/analyse/lizard-par-fichier.csv`, `lizard-synthese.json` (L2 levée)",
+          "Concordance du tag et de l'origine : `v0-baseline` et `origin/main` pointent vers le même arbre `b4e3d58` (`git diff --quiet` = 0)",
+          "`v0-baseline` intact : objet de tag `fc5653b` → commit `df92883` (`Initial commit`, 26/11/2026)",
+          "Constats d'autorisation SEC-01 à SEC-04 retrouvés dans le code d'origine avec numéros de ligne (D19 à D22)",
+          "Semgrep et ZAP baseline pris en compte (L6 réduite)"]:
+    w(f"- [x] {t}")
+w("")
+w("**Points restant à confirmer par l'équipe avant de clore la phase :**\n")
+for t in ["Relire et valider la sévérité attribuée à chaque ligne de `pareto-donnees.csv` (convention d'équipe, L5), en particulier D23 (CCN > 15 : élevée) et D24 (> 50 NLOC : faible)",
+          "Exécuter les tests d'autorisation dynamiques sur v0 (SEC-C1, I1, I2 et SEC-01 à SEC-05) et comparer aux lignes « vérifié code » D12 à D22 (L4)",
+          "Exporter les issues Sonar par sévérité, compléter D17 et relancer le Pareto (L3) : possible seulement avec le serveur SonarQube de l'équipe",
+          "Rapprocher les auteurs Git d'origine des membres de l'équipe (point D1 du contrat) ; l'historique d'origine contient 21 + 15 commits signés « Mahran » (L7)",
+          "Faire valider le plan d'action (responsables, priorités) par les trois membres en PR relue",
+          "Ajuster si besoin la fiche d'interprétation maintenabilité : elle compare ANA-2 à un seuil de 0 fonction > 50 lignes (colonne `length`), alors que le contrat vise ≥ 90 % des fonctions ≤ 50 NLOC"]:
+    w(f"- [ ] {t}")
+(ROOT / "docs/rapport/analyze.md").write_text("\n".join(L) + "\n", encoding="utf-8")
+print("écrit docs/rapport/analyze.md", len("\n".join(L)), "caractères")
