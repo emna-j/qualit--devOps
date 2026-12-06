@@ -1,0 +1,25 @@
+id,motif,defaut,metrique_source,valeur_v0,frequence,severite,confiance
+D1,Dépendances vulnérables,Vulnérabilités critiques (npm audit),SEC-RS1,2 critiques,2,critical,mesuré
+D2,Dépendances vulnérables,Vulnérabilités hautes (npm audit),SEC-RS1,7 high,7,high,mesuré
+D3,Dépendances vulnérables,Vulnérabilité modérée (npm audit),SEC-RS1,1 modérée,1,medium,mesuré
+D4,Hygiène du dépôt,PDF de stockage suivis par Git,SEC-C5,10 fichiers (git ls-files),10,medium,mesuré
+D5,Duplication,Validateur d'identifiant copié (copies en trop),MOD-4,4 définitions = 3 copies en trop,3,low,mesuré
+D6,Duplication,Clones de code,MOD-1 (jscpd),8 clones,8,low,mesuré
+D7,Hotspots Sonar non examinés,Security Hotspots To review,SEC-A6,3 hotspots,3,medium,mesuré
+D8,Gestion d'erreurs (HTTP 500),500 au lieu de 401 sur JWT malformé (A-02) ou expiré (A-03),SEC-A1 / REL-TF-01,2 anomalies,2,medium,mesuré
+D9,Démarrage cassé sous Linux,ERR_MODULE_NOT_FOUND ../models/sprint.js (A-01),REL-MAT-02,1 crash au démarrage,1,critical,mesuré
+D10,Duplication,Contrôles de propriété copiés dans les contrôleurs,"git grep (origine, HEAD 6686598)",12 comparaisons dans 5 contrôleurs,12,low,vérifié code
+D11,Configuration HTTP (ZAP),Alertes WARN ZAP baseline,SEC-RS3,6 WARN,6,low,mesuré
+D12,Contrôle d'accès et authentification,Inscription avec rôle d'encadrant,SEC-A2 ; validations/userValidation.js:12 + controllers/auth.js:8,2 rôles d'encadrant acceptés à l'inscription,1,critical,vérifié code
+D13,Contrôle d'accès et authentification,"Routes User Stories d'écriture sans JWT (POST, PATCH, DELETE)","SEC-A1 ; routes/userStory.js, app.js:28","3 routes, 0 loggedMiddleware, aucun JWT global",3,critical,vérifié code
+D14,Contrôle d'accès et authentification,Mot de passe accepté dès 6 caractères,validations/userValidation.js:10,min 6 caractères,1,medium,vérifié code
+D15,Contrôle d'accès et authentification,Aucune limitation des tentatives de connexion,package.json (origine),aucun paquet de limitation de débit ni helmet,1,medium,vérifié code
+D16,Traçabilité absente,Journal de sécurité absent (console.log seulement),git grep console.* (origine),"7 console.*, aucune bibliothèque de journalisation",1,medium,vérifié code
+D18,Contrôle d'accès et authentification,Routes User Stories de lecture sans JWT (GET),SEC-A1 ; routes/userStory.js,"2 routes, 0 loggedMiddleware",2,high,vérifié code
+D17,Code smells Sonar,67 code smells non ventilés par sévérité,MOD (Sonar),67,67,a_ventiler,mesuré
+D19,Contrôle d'accès et authentification,Réunions : liste complète non filtrée,controllers/meetingController.js:20 ; rapport-securite-v0.md §6 (SEC-01),Meeting.find() sans filtre utilisateur ou projet,1,high,vérifié code
+D20,Contrôle d'accès et authentification,"Réunions : consultation, modification et suppression par identifiant sans contrôle de propriété","controllers/meetingController.js:25,31,37 ; SEC-02","3 opérations (findById, findByIdAndUpdate avec req.body, findByIdAndDelete)",3,high,vérifié code
+D21,Contrôle d'accès et authentification,Validations d'une tâche lisibles sans contrôle d'appartenance du superviseur au projet,controllers/ValidationController.js:120 ; SEC-04,TaskValidation.find({ task }) sans contrôle de projet,1,high,vérifié code
+D22,Contrôle d'accès et authentification,Cohérence réunion / projet non vérifiée (contrôle commenté),controllers/ValidationController.js:86-89 ; SEC-03,1 contrôle commenté,1,medium,vérifié code
+D23,Taille et complexité des fonctions,Fonction à complexité cyclomatique > 15,"ANA-1 (Lizard 1.26.1, lizard.csv)",1 fonction : CCN 19 (ValidationController.js:7-110),1,high,mesuré
+D24,Taille et complexité des fonctions,Fonctions de plus de 50 lignes de code (NLOC),"ANA-2 (Lizard 1.26.1, lizard.csv)","3 fonctions : 352, 287 et 81 NLOC",3,low,mesuré
