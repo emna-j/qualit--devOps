@@ -2,10 +2,17 @@ import AppError from "../utils/appError.js";
 import { ZodError } from "zod";
 
 const globalErrorHandler = (err, req, res, next) => {
-  console.log("🔍 Error caught:", err);
-
   let error = { ...err };
   error.message = err.message;
+
+  // Handle JWT errors
+  if (
+    err.name === "JsonWebTokenError" ||
+    err.name === "TokenExpiredError" ||
+    err.name === "NotBeforeError"
+  ) {
+    error = new AppError("Invalid or expired token. Please log in again.", 401);
+  }
 
   // Handle Zod validation errors
   if (err instanceof ZodError) {
