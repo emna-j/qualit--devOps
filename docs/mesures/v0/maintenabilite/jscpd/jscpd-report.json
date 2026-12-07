@@ -1,0 +1,437 @@
+{
+  "duplicates": [
+    {
+      "firstFile": {
+        "end": 65,
+        "endLoc": {
+          "column": 34,
+          "line": 65,
+          "position": 1967
+        },
+        "name": "controllers\\dashboard.js",
+        "start": 57,
+        "startLoc": {
+          "column": 36,
+          "line": 57,
+          "position": 1696
+        }
+      },
+      "format": "javascript",
+      "fragment": "export const getSupervisorDashboard = catchAsync(async (req, res, next) => {\n  const supervisorId = req.auth.userId;\n\n  const projects = await Project.find({\n    $or: [\n      { universitySupervisor: supervisorId },\n      { companySupervisor: supervisorId },\n    ],\n  }).populate(\"student\", \"email\");",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 9,
+      "secondFile": {
+        "end": 79,
+        "endLoc": {
+          "column": 34,
+          "line": 79,
+          "position": 2144
+        },
+        "name": "controllers\\project.js",
+        "start": 71,
+        "startLoc": {
+          "column": 35,
+          "line": 71,
+          "position": 1873
+        }
+      },
+      "tokens": 58
+    },
+    {
+      "firstFile": {
+        "end": 99,
+        "endLoc": {
+          "column": 19,
+          "line": 99,
+          "position": 2601
+        },
+        "name": "controllers\\project.js",
+        "start": 90,
+        "startLoc": {
+          "column": 27,
+          "line": 90,
+          "position": 2308
+        }
+      },
+      "format": "javascript",
+      "fragment": "export const updateProject = catchAsync(async (req, res, next) => {\n  const project = await Project.findById(req.params.id);\n\n  if (!project) {\n    return next(new AppError(\"No project found with that ID.\", 404));\n  }\n\n  if (project.student.toString() !== req.auth.userId) {\n    return next(\n      new AppError(\"You are not authorized to update this project.\", 403)",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 10,
+      "secondFile": {
+        "end": 129,
+        "endLoc": {
+          "column": 19,
+          "line": 129,
+          "position": 3332
+        },
+        "name": "controllers\\project.js",
+        "start": 120,
+        "startLoc": {
+          "column": 27,
+          "line": 120,
+          "position": 3039
+        }
+      },
+      "tokens": 70
+    },
+    {
+      "firstFile": {
+        "end": 103,
+        "endLoc": {
+          "column": 53,
+          "line": 103,
+          "position": 3132
+        },
+        "name": "controllers\\reports.controller.js",
+        "start": 95,
+        "startLoc": {
+          "column": 30,
+          "line": 95,
+          "position": 2856
+        }
+      },
+      "format": "javascript",
+      "fragment": "export const getReportVersion = catchAsync(async (req, res, next) => {\n  const report = await ReportVersion.findById(req.params.id);\n\n  if (!report) {\n    return next(new AppError(\"Rapport introuvable\", 404));\n  }\n\n  // Vérif accès via projet\n  await checkProjectAccess(report.project, req.auth);",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 9,
+      "secondFile": {
+        "end": 122,
+        "endLoc": {
+          "column": 53,
+          "line": 122,
+          "position": 3609
+        },
+        "name": "controllers\\reports.controller.js",
+        "start": 114,
+        "startLoc": {
+          "column": 28,
+          "line": 114,
+          "position": 3344
+        }
+      },
+      "tokens": 59
+    },
+    {
+      "firstFile": {
+        "end": 190,
+        "endLoc": {
+          "column": 53,
+          "line": 190,
+          "position": 5844
+        },
+        "name": "controllers\\reports.controller.js",
+        "start": 182,
+        "startLoc": {
+          "column": 27,
+          "line": 182,
+          "position": 5577
+        }
+      },
+      "format": "javascript",
+      "fragment": "export const getHTMLReport = catchAsync(async (req, res, next) => {\n  const report = await ReportHTML.findById(req.params.id);\n\n  if (!report) {\n    return next(new AppError(\"Rapport HTML introuvable\", 404));\n  }\n\n  // Vérif accès\n  await checkProjectAccess(report.project, req.auth);",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 9,
+      "secondFile": {
+        "end": 209,
+        "endLoc": {
+          "column": 53,
+          "line": 209,
+          "position": 6334
+        },
+        "name": "controllers\\reports.controller.js",
+        "start": 201,
+        "startLoc": {
+          "column": 34,
+          "line": 201,
+          "position": 6067
+        }
+      },
+      "tokens": 59
+    },
+    {
+      "firstFile": {
+        "end": 67,
+        "endLoc": {
+          "column": 66,
+          "line": 67,
+          "position": 1853
+        },
+        "name": "controllers\\sprint.js",
+        "start": 62,
+        "startLoc": {
+          "column": 26,
+          "line": 62,
+          "position": 1616
+        }
+      },
+      "format": "javascript",
+      "fragment": "export const updateSprint = catchAsync(async (req, res, next) => {\n  const { id_sprint } = req.params;\n  const studentId = req.auth.userId;\n\n  const sprint = await Sprint.findById(id_sprint);\n  if (!sprint) return next(new AppError(\"Sprint not found\", 404));",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 6,
+      "secondFile": {
+        "end": 87,
+        "endLoc": {
+          "column": 66,
+          "line": 87,
+          "position": 2457
+        },
+        "name": "controllers\\sprint.js",
+        "start": 82,
+        "startLoc": {
+          "column": 26,
+          "line": 82,
+          "position": 2220
+        }
+      },
+      "tokens": 59
+    },
+    {
+      "firstFile": {
+        "end": 72,
+        "endLoc": {
+          "column": 12,
+          "line": 72,
+          "position": 1779
+        },
+        "name": "controllers\\task.js",
+        "start": 60,
+        "startLoc": {
+          "column": 38,
+          "line": 60,
+          "position": 1532
+        }
+      },
+      "format": "javascript",
+      "fragment": "  const tasks = await Task.find(filter)\n    .populate(\"assignedTo\", \"email\")\n    .populate(\"userStory\", \"nom description\")\n    .sort({ createdAt: -1 });\n\n  res.status(200).json({\n    status: \"success\",\n    results: tasks.length,\n    data: { tasks },\n  });\n});\n\nexport const getAllTasksBySprint = catchAsync(async (req, res, next) => {",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 13,
+      "secondFile": {
+        "end": 114,
+        "endLoc": {
+          "column": 12,
+          "line": 114,
+          "position": 2815
+        },
+        "name": "controllers\\task.js",
+        "start": 101,
+        "startLoc": {
+          "column": 3,
+          "line": 101,
+          "position": 2549
+        }
+      },
+      "tokens": 60
+    },
+    {
+      "firstFile": {
+        "end": 149,
+        "endLoc": {
+          "column": 7,
+          "line": 149,
+          "position": 3801
+        },
+        "name": "controllers\\task.js",
+        "start": 139,
+        "startLoc": {
+          "column": 63,
+          "line": 139,
+          "position": 3534
+        }
+      },
+      "format": "javascript",
+      "fragment": "      new AppError(\"You are not authorized to update this task\", 403)\n    );\n  }\n\n  if (req.body.status && req.body.status !== task.status) {\n    task.history.push({\n      status: req.body.status,\n      changedBy: req.auth.userId,\n      changedAt: new Date(),\n      comment: req.body.comment || \"Status updated\",\n    });",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 11,
+      "secondFile": {
+        "end": 227,
+        "endLoc": {
+          "column": 7,
+          "line": 227,
+          "position": 5704
+        },
+        "name": "controllers\\task.js",
+        "start": 218,
+        "startLoc": {
+          "column": 70,
+          "line": 218,
+          "position": 5439
+        }
+      },
+      "tokens": 68
+    },
+    {
+      "firstFile": {
+        "end": 27,
+        "endLoc": {
+          "column": 5,
+          "line": 27,
+          "position": 659
+        },
+        "name": "package-lock.json",
+        "start": 10,
+        "startLoc": {
+          "column": 22,
+          "line": 10,
+          "position": 205
+        }
+      },
+      "format": "json",
+      "fragment": "      \"license\": \"ISC\",\n      \"dependencies\": {\n        \"all\": \"^0.0.0\",\n        \"bcrypt\": \"^6.0.0\",\n        \"dotenv\": \"^17.2.3\",\n        \"express\": \"^5.1.0\",\n        \"jsonwebtoken\": \"^9.0.2\",\n        \"mongodb\": \"^7.0.0\",\n        \"mongoose\": \"^8.19.1\",\n        \"multer\": \"^2.0.2\",\n        \"swagger-jsdoc\": \"^6.2.8\",\n        \"swagger-ui-express\": \"^5.0.1\",\n        \"zod\": \"^4.1.12\"\n      },\n      \"devDependencies\": {\n        \"nodemon\": \"^3.1.10\"\n      }\n    },",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 18,
+      "secondFile": {
+        "end": 31,
+        "endLoc": {
+          "column": 1,
+          "line": 31,
+          "position": 704
+        },
+        "name": "package.json",
+        "start": 14,
+        "startLoc": {
+          "column": 19,
+          "line": 14,
+          "position": 318
+        }
+      },
+      "tokens": 57
+    },
+    {
+      "firstFile": {
+        "end": 1170,
+        "endLoc": {
+          "column": 6,
+          "line": 1170,
+          "position": 44709
+        },
+        "name": "package-lock.json",
+        "start": 1146,
+        "startLoc": {
+          "column": 6,
+          "line": 1146,
+          "position": 44172
+        }
+      },
+      "format": "json",
+      "fragment": "      },\n      \"peerDependenciesMeta\": {\n        \"@aws-sdk/credential-providers\": {\n          \"optional\": true\n        },\n        \"@mongodb-js/zstd\": {\n          \"optional\": true\n        },\n        \"gcp-metadata\": {\n          \"optional\": true\n        },\n        \"kerberos\": {\n          \"optional\": true\n        },\n        \"mongodb-client-encryption\": {\n          \"optional\": true\n        },\n        \"snappy\": {\n          \"optional\": true\n        },\n        \"socks\": {\n          \"optional\": true\n        }\n      }\n    },",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 25,
+      "secondFile": {
+        "end": 1269,
+        "endLoc": {
+          "column": 6,
+          "line": 1269,
+          "position": 48083
+        },
+        "name": "package-lock.json",
+        "start": 1245,
+        "startLoc": {
+          "column": 6,
+          "line": 1245,
+          "position": 47546
+        }
+      },
+      "tokens": 63
+    },
+    {
+      "firstFile": {
+        "end": 341,
+        "endLoc": {
+          "column": 17,
+          "line": 341,
+          "position": 11155
+        },
+        "name": "routes\\reports.routes.js",
+        "start": 325,
+        "startLoc": {
+          "column": 26,
+          "line": 325,
+          "position": 10670
+        }
+      },
+      "format": "javascript",
+      "fragment": "  \"/html/sprint/:sprintId\",\n  loggedMiddleware,\n  (req, res, next) => {\n    // Comme isStudent et isSupervisor sont séparés, on combine manuellement pour permettre étudiant + superviseurs\n    if (\n      req.auth.role === \"student\" ||\n      req.auth.role === \"university_supervisor\" ||\n      req.auth.role === \"company_supervisor\"\n    ) {\n      next();\n    } else {\n      next(\n        new AppError(\"Access forbidden: Students and supervisors only!\", 403)\n      );\n    }\n  },\n  validateReport(generateSprintReportSchema),",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 17,
+      "secondFile": {
+        "end": 446,
+        "endLoc": {
+          "column": 17,
+          "line": 446,
+          "position": 14974
+        },
+        "name": "routes\\reports.routes.js",
+        "start": 430,
+        "startLoc": {
+          "column": 27,
+          "line": 430,
+          "position": 14553
+        }
+      },
+      "tokens": 62
+    }
+  ],
+  "statistics": {
+    "detectionDate": "2026-12-05T13:08:10.302Z",
+    "formats": {
+      "javascript": {
+        "clones": 8,
+        "duplicatedLines": 84,
+        "duplicatedTokens": 495,
+        "lines": 5108,
+        "newClones": 0,
+        "newDuplicatedLines": 0,
+        "percentage": 1.644479248238058,
+        "percentageTokens": 3.542799885485256,
+        "sources": 43,
+        "tokens": 13972
+      },
+      "json": {
+        "clones": 2,
+        "duplicatedLines": 43,
+        "duplicatedTokens": 120,
+        "lines": 2123,
+        "newClones": 0,
+        "newDuplicatedLines": 0,
+        "percentage": 2.025435704192181,
+        "percentageTokens": 1.795063575168287,
+        "sources": 2,
+        "tokens": 6685
+      },
+      "markdown": {
+        "clones": 0,
+        "duplicatedLines": 0,
+        "duplicatedTokens": 0,
+        "lines": 140,
+        "newClones": 0,
+        "newDuplicatedLines": 0,
+        "percentage": 0.0,
+        "percentageTokens": 0.0,
+        "sources": 1,
+        "tokens": 853
+      }
+    },
+    "total": {
+      "clones": 10,
+      "duplicatedLines": 127,
+      "duplicatedTokens": 615,
+      "lines": 7371,
+      "newClones": 0,
+      "newDuplicatedLines": 0,
+      "percentage": 1.7229683896350563,
+      "percentageTokens": 2.8591352859135286,
+      "sources": 46,
+      "tokens": 21510
+    }
+  }
+}

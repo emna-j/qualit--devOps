@@ -1,0 +1,102 @@
+﻿{
+  "info": {
+    "name": "PFE Tracker - Mesures de fiabilité API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "01 - Sans JWT",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/meetings"
+      },
+      "event": [{
+        "listen": "test",
+        "script": {
+          "exec": [
+            "pm.test('Sans JWT : HTTP 401', function () {",
+            "    pm.response.to.have.status(401);",
+            "});"
+          ],
+          "type": "text/javascript"
+        }
+      }]
+    },
+    {
+      "name": "02 - JWT malformé",
+      "request": {
+        "method": "GET",
+        "header": [{"key": "Authorization", "value": "Bearer invalid.token.value"}],
+        "url": "{{baseUrl}}/meetings"
+      },
+      "event": [{
+        "listen": "test",
+        "script": {
+          "exec": [
+            "pm.test('JWT malformé : HTTP 500 attendu (défaut observé)', function () {",
+            "    pm.response.to.have.status(500);",
+            "});"
+          ],
+          "type": "text/javascript"
+        }
+      }]
+    },
+    {
+      "name": "03 - JWT étudiant valide",
+      "request": {
+        "method": "GET",
+        "header": [{"key": "Authorization", "value": "Bearer {{studentToken}}"}],
+        "url": "{{baseUrl}}/meetings"
+      },
+      "event": [{
+        "listen": "test",
+        "script": {
+          "exec": [
+            "pm.test('Etudiant authentifie : HTTP 200', function () {",
+            "    pm.response.to.have.status(200);",
+            "});"
+          ],
+          "type": "text/javascript"
+        }
+      }]
+    },
+    {
+      "name": "04 - Dashboard entreprise",
+      "request": {
+        "method": "GET",
+        "header": [{"key": "Authorization", "value": "Bearer {{companyToken}}"}],
+        "url": "{{baseUrl}}/api/dashboard"
+      },
+      "event": [{
+        "listen": "test",
+        "script": {
+          "exec": [
+            "pm.test('Dashboard entreprise : HTTP 200', function () {",
+            "    pm.response.to.have.status(200);",
+            "});"
+          ],
+          "type": "text/javascript"
+        }
+      }]
+    },
+    {
+      "name": "05 - Projets superviseur",
+      "request": {
+        "method": "GET",
+        "header": [{"key": "Authorization", "value": "Bearer {{companyToken}}"}],
+        "url": "{{baseUrl}}/api/project/supervisor/all"
+      },
+      "event": [{
+        "listen": "test",
+        "script": {
+          "exec": [
+            "pm.test('Projets superviseur : HTTP 200', function () {",
+            "    pm.response.to.have.status(200);",
+            "});"
+          ],
+          "type": "text/javascript"
+        }
+      }]
+    }
+  ]
+}

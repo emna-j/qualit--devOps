@@ -1,0 +1,21 @@
+bareme,motif,frequence,score,part_pct,cumul_pct
+A,Contrôle d'accès et authentification,14,43,29.7,29.7
+A,Dépendances vulnérables,10,31,21.4,51.0
+A,Duplication,23,23,15.9,66.9
+A,Hygiène du dépôt,10,20,13.8,80.7
+A,Hotspots Sonar non examinés,3,6,4.1,84.8
+A,Configuration HTTP (ZAP),6,6,4.1,89.0
+A,Taille et complexité des fonctions,4,6,4.1,93.1
+A,Gestion d'erreurs (HTTP 500),2,4,2.8,95.9
+A,Démarrage cassé sous Linux,1,4,2.8,98.6
+A,Traçabilité absente,1,2,1.4,100.0
+B,Contrôle d'accès et authentification,14,180,43.3,43.3
+B,Dépendances vulnérables,10,120,28.8,72.1
+B,Hygiène du dépôt,10,30,7.2,79.3
+B,Démarrage cassé sous Linux,1,27,6.5,85.8
+B,Duplication,23,23,5.5,91.3
+B,Taille et complexité des fonctions,4,12,2.9,94.2
+B,Hotspots Sonar non examinés,3,9,2.2,96.4
+B,Gestion d'erreurs (HTTP 500),2,6,1.4,97.8
+B,Configuration HTTP (ZAP),6,6,1.4,99.3
+B,Traçabilité absente,1,3,0.7,100.0

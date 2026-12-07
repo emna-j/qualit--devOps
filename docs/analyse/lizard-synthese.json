@@ -1,0 +1,19 @@
+{
+  "fonctions": 101,
+  "nloc_total_fonctions": 1912,
+  "ccn_moyen": 2.38,
+  "ccn_max": 19,
+  "ANA-1_fonctions_ccn_sup_15": [
+    "controllers/ValidationController.js ((anonymous), CCN 19, lignes 7-110)"
+  ],
+  "ANA-1_fonctions_ccn_sup_10": 1,
+  "ANA-1_part_ccn_inf_10_pct": 99.0,
+  "ANA-2_fonctions_nloc_sup_50": [
+    "controllers/ValidationController.js ((anonymous), 81 NLOC)",
+    "utils/report.js (generateSprintHtml, 287 NLOC)",
+    "utils/report.js (generateProjectHtml, 352 NLOC)"
+  ],
+  "ANA-2_part_nloc_inf_50_pct": 97.0,
+  "report_js_nloc_fonctions": 852,
+  "report_js_deux_plus_grandes_nloc": 639
+}

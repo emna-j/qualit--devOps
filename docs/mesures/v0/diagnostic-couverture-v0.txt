@@ -1,0 +1,22 @@
+﻿PFE TRACKER BACKEND - DIAGNOSTIC COUVERTURE V0
+================================================
+
+Date : 2026-12-05 15:13:10
+Commit : df92883b4dcda14fa0e98e04ef31ef2eedebcd87
+
+SCRIPT TEST :
+echo "Error: no test specified" && exit 1
+
+FICHIERS DE TEST :
+
+
+CONFIGURATIONS :
+
+
+CONCLUSION :
+Couverture V0 non mesurable : aucun test automatise ni runner declare.
+
+INTERPRETATION :
+L'absence d'infrastructure de test ne signifie pas que la couverture
+est de 0 %. Elle signifie que la couverture n'est pas mesurable
+dans les conditions initiales de cette version.
