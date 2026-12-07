@@ -1,8 +1,14 @@
+import mongoose from "mongoose";
 import Task from "../models/Task.js";
 import TaskValidation from "../models/TaskValidation.js";
 import Meeting from "../models/Meeting.js";
 import catchAsync from "../utils/catchAsync.js";
 import AppError from "../utils/appError.js";
+import {
+  getTaskProject,
+  getMeetingProject,
+  isProjectMember,
+} from "../utils/accessControl.js";
 
 export const createTaskValidation = catchAsync(async (req, res, next) => {
   const { taskId, meetingId, decision, comment, outOfMeeting } = req.body;
@@ -79,18 +85,32 @@ export const createTaskValidation = catchAsync(async (req, res, next) => {
 
   let meeting = null;
   if (meetingId) {
+    if (!mongoose.isValidObjectId(meetingId)) {
+      return next(new AppError("Meeting not found", 404));
+    }
+
     meeting = await Meeting.findById(meetingId);
-    // if (!meeting) {
-    //     return next(new AppError("Meeting not found", 404));
-    // }
-    // if (meeting.project.toString() !== project._id.toString()) {
-    //     return next(
-    //         new AppError(
-    //             "Meeting and task must belong to the same project",
-    //             400
-    //         )
-    //     );
-    // }
+    if (!meeting) {
+      return next(new AppError("Meeting not found", 404));
+    }
+
+    // The meeting has no `project` field: its project is derived from the linked
+    // userStory/task, so the task and the meeting must belong to the same project.
+    const meetingProject = await getMeetingProject(meeting);
+    if (!meetingProject) {
+      return next(
+        new AppError("Meeting is not linked to a project", 400)
+      );
+    }
+
+    if (meetingProject._id.toString() !== project._id.toString()) {
+      return next(
+        new AppError(
+          "Meeting and task must belong to the same project",
+          400
+        )
+      );
+    }
   }
 
   const validation = await TaskValidation.create({
@@ -112,9 +132,31 @@ export const createTaskValidation = catchAsync(async (req, res, next) => {
 export const getTaskValidations = catchAsync(async (req, res, next) => {
   const { taskId } = req.params;
 
-  const task = await Task.findById(taskId);
+  if (!mongoose.isValidObjectId(taskId)) {
+    return next(new AppError("Task not found", 404));
+  }
+
+  const task = await Task.findById(taskId).populate({
+    path: "userStory",
+    populate: {
+      path: "sprint",
+      populate: { path: "project" },
+    },
+  });
+
   if (!task) {
     return next(new AppError("Task not found", 404));
+  }
+
+  // Only a supervisor of the task's project may read its validations
+  const project = getTaskProject(task);
+  if (!project || !isProjectMember(project, req.auth.userId, req.auth.role)) {
+    return next(
+      new AppError(
+        "You are not allowed to access the validations of this task",
+        403
+      )
+    );
   }
 
   const validations = await TaskValidation.find({ task: taskId })
@@ -132,28 +174,37 @@ export const validateMeeting = catchAsync(async (req, res, next) => {
   const { id } = req.params;
   const { validationComment } = req.body;
 
-  const meeting = await Meeting.findById(id).populate({
-    path: "project",
-    select: "universitySupervisor",
-  });
+  if (!mongoose.isValidObjectId(id)) {
+    return next(new AppError("Meeting not found", 404));
+  }
+
+  const meeting = await Meeting.findById(id);
 
   if (!meeting) {
     return next(new AppError("Meeting not found", 404));
   }
 
-  if (!meeting.project.universitySupervisor) {
+  // The Meeting schema has no `project` field (SEC-07): the project is derived
+  // from the linked userStory, or from the userStory of the linked task.
+  const project = await getMeetingProject(meeting);
+  if (!project) {
+    return next(new AppError("Meeting is not linked to a project", 400));
+  }
+
+  if (!project.universitySupervisor) {
     return next(
       new AppError("This project has no university supervisor assigned", 400)
     );
   }
 
-  if (meeting.project.universitySupervisor.toString() !== req.auth.userId) {
+  if (project.universitySupervisor.toString() !== req.auth.userId) {
     return next(
       new AppError("You are not allowed to validate this meeting", 403)
     );
   }
 
   meeting.validatedBy = req.auth.userId;
+  meeting.isValidated = true;
   if (validationComment !== undefined) {
     meeting.validationComment = validationComment;
   }

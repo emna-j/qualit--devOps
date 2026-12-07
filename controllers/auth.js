@@ -5,14 +5,16 @@ import catchAsync from "../utils/catchAsync.js";
 import AppError from "../utils/appError.js";
 
 export const signup = catchAsync(async (req, res, next) => {
-  const { email, password, role } = req.body;
+  const { email, password } = req.body;
 
   const hashedPassword = await bcrypt.hash(password, 10);
 
+  // The role is never taken from the request body: a public signup can only
+  // create a student account, whatever the client sends (SEC-05).
   const newUser = await User.create({
     email,
     password: hashedPassword,
-    role,
+    role: "student",
   });
 
   res.status(201).json({

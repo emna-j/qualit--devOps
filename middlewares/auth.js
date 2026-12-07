@@ -21,8 +21,30 @@ export const loggedMiddleware = catchAsync(async (req, res, next) => {
   }
 
   // verify token
-  const decodedToken = jwt.verify(token, process.env.JWT_SECRET);
+  let decodedToken;
+  try {
+    decodedToken = jwt.verify(token, process.env.JWT_SECRET);
+  } catch (err) {
+    // A token problem is an authentication failure, never an internal error
+    if (err.name === "TokenExpiredError") {
+      return next(
+        new AppError("Your session has expired. Please log in again.", 401)
+      );
+    }
+    if (err.name === "JsonWebTokenError" || err.name === "NotBeforeError") {
+      return next(
+        new AppError("Invalid or malformed token. Please log in again.", 401)
+      );
+    }
+    return next(err);
+  }
+
   const userId = decodedToken.userId;
+  if (!userId) {
+    return next(
+      new AppError("Invalid or malformed token. Please log in again.", 401)
+    );
+  }
 
   // check if user still exists
   const user = await User.findById(userId);
@@ -60,6 +82,20 @@ export const isSupervisor = (req, res, next) => {
 };
 
 
+
+export const isStudentOrSupervisor = (req, res, next) => {
+  const role = req.auth && req.auth.role;
+  if (
+    role === "student" ||
+    role === "university_supervisor" ||
+    role === "company_supervisor"
+  ) {
+    return next();
+  }
+  return next(
+    new AppError("Access forbidden: Students and supervisors only!", 403)
+  );
+};
 
 export const isUniversitySupervisor = (req, res, next) => {
     if (req.auth && req.auth.role === "university_supervisor") {

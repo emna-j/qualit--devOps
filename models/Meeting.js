@@ -42,6 +42,9 @@ const meetingSchema = new mongoose.Schema({
     validatedBy: {
         type: mongoose.Schema.Types.ObjectId,
         ref: 'User'
+    },
+    validationComment: {
+        type: String
     }
 }, { timestamps: true });
 

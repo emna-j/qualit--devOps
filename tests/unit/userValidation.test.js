@@ -41,6 +41,36 @@ describe('signupSchema', () => {
 
     expect(result.success).toBe(false);
   });
+
+  test('should reject a self-assigned company supervisor role (SEC-05)', () => {
+    const result = signupSchema.safeParse({
+      email: 'supervisor@example.com',
+      password: 'password123',
+      role: 'company_supervisor'
+    });
+
+    expect(result.success).toBe(false);
+  });
+
+  test('should reject a self-assigned university supervisor role (SEC-05)', () => {
+    const result = signupSchema.safeParse({
+      email: 'supervisor@example.com',
+      password: 'password123',
+      role: 'university_supervisor'
+    });
+
+    expect(result.success).toBe(false);
+  });
+
+  test('should still accept the student role', () => {
+    const result = signupSchema.safeParse({
+      email: 'student@example.com',
+      password: 'password123',
+      role: 'student'
+    });
+
+    expect(result.success).toBe(true);
+  });
 });
 
 describe('signinSchema', () => {
