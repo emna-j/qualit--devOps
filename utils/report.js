@@ -4,7 +4,7 @@ import { fileURLToPath } from "url";
 import { ReportHTML } from "../models/reportHTML.model.js";
 import { ReportVersion } from "../models/reportVersion.model.js";
 import Project from "../models/Project.js";
-import Sprint from "../models/sprint.js";
+import Sprint from "../models/Sprint.js";
 
 // -------------------------------------------------------------------------------------
 // CONFIG
