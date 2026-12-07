@@ -29,6 +29,24 @@ const globalErrorHandler = (err, req, res, next) => {
     error = new AppError(message, 400);
   }
 
+  // Handle a malformed value for a typed field (for example a bad ObjectId)
+  if (err.name === "CastError") {
+    const message = `Invalid value for field "${err.path}": ${err.value}.`;
+    error = new AppError(message, 400);
+  }
+
+  // Handle JWT errors raised outside the auth middleware
+  if (err.name === "TokenExpiredError") {
+    error = new AppError("Your session has expired. Please log in again.", 401);
+  }
+
+  if (err.name === "JsonWebTokenError" || err.name === "NotBeforeError") {
+    error = new AppError(
+      "Invalid or malformed token. Please log in again.",
+      401
+    );
+  }
+
   // Handle duplicate key errors (for example: unique fields)
   if (err.code === 11000) {
     // Extract the field name from the error
@@ -50,6 +68,7 @@ const globalErrorHandler = (err, req, res, next) => {
   }
 
   // default error values
+  // An AppError produced above already carries its status code
   error.statusCode = error.statusCode || 500;
   error.message = error.message || "Something went wrong!";
 

@@ -1,170 +1,87 @@
-import { describe, test, expect, jest } from "@jest/globals";
+import { describe, test, expect, jest, beforeEach } from "@jest/globals";
 import jwt from "jsonwebtoken";
-import AppError from "../../utils/appError.js";
-import { loggedMiddleware, isStudent, isSupervisor, isUniversitySupervisor } from "../../middlewares/auth.js";
 
-function createMockReq(overrides = {}) {
-  return {
-    headers: { ...overrides.headers },
-    auth: { ...overrides.auth },
-  };
-}
+process.env.JWT_SECRET = "test-secret";
 
-function createMockNext() {
-  const next = jest.fn();
-  next.mockReset();
-  return next;
-}
+const findById = jest.fn();
 
-const res = {};
+jest.unstable_mockModule("../../models/User.js", () => ({
+  default: { findById },
+}));
 
-describe("loggedMiddleware", () => {
-  test("en-tête Authorization absent → AppError 401", () => {
-    // Arrange
-    const req = createMockReq({ headers: {} });
-    const next = createMockNext();
+const { loggedMiddleware } = await import("../../middlewares/auth.js");
 
-    // Act
-    loggedMiddleware(req, res, next);
+const userId = "64b7f0c2a1b2c3d4e5f60001";
 
-    // Assert
-    expect(next).toHaveBeenCalledWith(
-      expect.any(AppError)
-    );
-    expect(next.mock.calls[0][0].statusCode).toBe(401);
-    expect(next.mock.calls[0][0].message).toBe("You are not logged in. Please log in to get access.");
+const tokenFor = (payload, options = {}) =>
+  jwt.sign(payload, process.env.JWT_SECRET, options);
+
+const callMiddleware = (authorization) =>
+  new Promise((resolve) => {
+    const req = { headers: authorization ? { authorization } : {} };
+    loggedMiddleware(req, {}, (error) => resolve({ error, req }));
   });
 
-  test("en-tête sans 'Bearer' → AppError 401", () => {
-    // Arrange
-    const req = createMockReq({ headers: { authorization: "Basic some-token" } });
-    const next = createMockNext();
-
-    // Act
-    loggedMiddleware(req, res, next);
-
-    // Assert
-    expect(next).toHaveBeenCalledWith(
-      expect.any(AppError)
-    );
-    expect(next.mock.calls[0][0].statusCode).toBe(401);
-    expect(next.mock.calls[0][0].message).toBe("You are not logged in. Please log in to get access.");
-  });
+beforeEach(() => {
+  findById.mockReset();
 });
 
-describe("isStudent", () => {
-  test("rôle étudiant → next() appelé sans argument", () => {
-    // Arrange
-    const req = createMockReq({ auth: { role: "student" } });
-    const next = createMockNext();
+describe("loggedMiddleware (P01/P02)", () => {
+  test("rejects a request without a token with 401", async () => {
+    const { error } = await callMiddleware(undefined);
 
-    // Act
-    isStudent(req, res, next);
-
-    // Assert
-    expect(next.mock.calls[0].length).toBe(0);
+    expect(error.statusCode).toBe(401);
+    expect(error.message).toMatch(/not logged in/i);
+    expect(findById).not.toHaveBeenCalled();
   });
 
-  test("rôle university_supervisor → next() appelé sans argument", () => {
-    // Arrange
-    const req = createMockReq({ auth: { role: "university_supervisor" } });
-    const next = createMockNext();
+  test("rejects an expired token with 401 instead of a 500", async () => {
+    const expired = tokenFor({ userId }, { expiresIn: -10 });
+    const { error } = await callMiddleware(`Bearer ${expired}`);
 
-    // Act
-    isSupervisor(req, res, next);
-
-    // Assert
-    expect(next.mock.calls[0].length).toBe(0);
-  });
-});
-
-describe("isSupervisor", () => {
-  test("rôle university_supervisor → next() appelé sans argument", () => {
-    // Arrange
-    const req = createMockReq({ auth: { role: "university_supervisor" } });
-    const next = createMockNext();
-
-    // Act
-    isSupervisor(req, res, next);
-
-    // Assert
-    expect(next.mock.calls[0].length).toBe(0);
+    expect(error.statusCode).toBe(401);
+    expect(error.message).toMatch(/session has expired/i);
+    expect(findById).not.toHaveBeenCalled();
   });
 
-  test("rôle company_supervisor → next() appelé sans argument", () => {
-    // Arrange
-    const req = createMockReq({ auth: { role: "company_supervisor" } });
-    const next = createMockNext();
+  test("rejects a malformed token with 401", async () => {
+    const { error } = await callMiddleware("Bearer not-a-jwt");
 
-    // Act
-    isSupervisor(req, res, next);
-
-    // Assert
-    expect(next.mock.calls[0].length).toBe(0);
+    expect(error.statusCode).toBe(401);
+    expect(error.message).toMatch(/invalid or malformed token/i);
   });
 
-  test("mauvais rôle → next appelé avec AppError 403", () => {
-    // Arrange
-    const req = createMockReq({ auth: { role: "student" } });
-    const next = createMockNext();
+  test("rejects a token signed with another secret with 401", async () => {
+    const forged = jwt.sign({ userId }, "another-secret");
+    const { error } = await callMiddleware(`Bearer ${forged}`);
 
-    // Act
-    isSupervisor(req, res, next);
-
-    // Assert
-    expect(next).toHaveBeenCalledWith(
-      expect.objectContaining({
-        statusCode: 403,
-        message: "Access forbidden: Supervisors only!",
-      })
-    );
-  });
-});
-
-describe("isUniversitySupervisor", () => {
-  test("rôle university_supervisor → next() appelé sans argument", () => {
-    // Arrange
-    const req = createMockReq({ auth: { role: "university_supervisor" } });
-    const next = createMockNext();
-
-    // Act
-    isUniversitySupervisor(req, res, next);
-
-    // Assert
-    expect(next.mock.calls[0].length).toBe(0);
+    expect(error.statusCode).toBe(401);
+    expect(error.message).toMatch(/invalid or malformed token/i);
   });
 
-  test("req.auth absent → next appelé avec AppError 403", () => {
-    // Arrange
-    const req = createMockReq({ auth: {} });
-    const next = createMockNext();
+  test("rejects a token without a userId with 401", async () => {
+    const token = tokenFor({ role: "student" });
+    const { error } = await callMiddleware(`Bearer ${token}`);
 
-    // Act
-    isUniversitySupervisor(req, res, next);
-
-    // Assert
-    expect(next).toHaveBeenCalledWith(
-      expect.objectContaining({
-        statusCode: 403,
-        message: "Access forbidden: University supervisors only!",
-      })
-    );
+    expect(error.statusCode).toBe(401);
+    expect(error.message).toMatch(/invalid or malformed token/i);
   });
 
-  test("pas de rôle → next appelé avec AppError 403", () => {
-    // Arrange
-    const req = createMockReq({ auth: { role: "student" } });
-    const next = createMockNext();
+  test("rejects a token whose user no longer exists with 404", async () => {
+    findById.mockResolvedValue(null);
+    const token = tokenFor({ userId });
+    const { error } = await callMiddleware(`Bearer ${token}`);
 
-    // Act
-    isUniversitySupervisor(req, res, next);
+    expect(findById).toHaveBeenCalledWith(userId);
+    expect(error.statusCode).toBe(404);
+  });
 
-    // Assert
-    expect(next).toHaveBeenCalledWith(
-      expect.objectContaining({
-        statusCode: 403,
-        message: "Access forbidden: University supervisors only!",
-      })
-    );
+  test("authenticates a valid token and exposes userId and role", async () => {
+    findById.mockResolvedValue({ _id: userId, role: "student" });
+    const token = tokenFor({ userId });
+    const { error, req } = await callMiddleware(`Bearer ${token}`);
+
+    expect(error).toBeUndefined();
+    expect(req.auth).toEqual({ userId, role: "student" });
   });
 });

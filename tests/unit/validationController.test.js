@@ -1,139 +1,374 @@
-import { describe, test, expect } from "@jest/globals";
+import { describe, test, expect, jest, beforeEach } from "@jest/globals";
 
-// Documentation des chemins de validation de createTaskValidation
-// Basé sur l'analyse du code dans controllers/ValidationController.js
+const USER = "64b7f0c2a1b2c3d4e5f60001";
+const OTHER = "64b7f0c2a1b2c3d4e5f60002";
+const MEETING = "64b7f0c2a1b2c3d4e5f60003";
+const PROJECT = "64b7f0c2a1b2c3d4e5f60004";
+const OTHER_PROJECT = "64b7f0c2a1b2c3d4e5f60005";
+const SPRINT = "64b7f0c2a1b2c3d4e5f60006";
+const STORY = "64b7f0c2a1b2c3d4e5f60007";
+const TASK = "64b7f0c2a1b2c3d4e5f60008";
 
-describe("createTaskValidation - caractérisation des chemins de validation", () => {
-  // -------------------------------------------------------------------------
-  // CHEMIN 1 : taskId et decision manquants
-  // -------------------------------------------------------------------------
-  test("Chemin 1 : taskId et decision manquants → renvoie 400", () => {
-    // Code source : if (!taskId || !decision)
-    // Condition: taskId est undefined/nonexistent OU decision est undefined/nonexistant
-    // Résultat HTTP: 400 with message "taskId and decision are required"
-    const requiresIds = true; // Condition vérifiée manuellement
-    expect(requiresIds).toBe(true);
+const taskFindById = jest.fn();
+const meetingFindById = jest.fn();
+const validationCreate = jest.fn();
+const validationFind = jest.fn();
+const projectFindById = jest.fn();
+const sprintFindById = jest.fn();
+const userStoryFindById = jest.fn();
+
+// Mimics a Mongoose query: both awaitable and chainable with populate()
+const query = (value) => {
+  const q = {
+    populate: () => q,
+    select: () => q,
+    then: (resolve, reject) => Promise.resolve(value).then(resolve, reject),
+  };
+  return q;
+};
+
+jest.unstable_mockModule("../../models/Task.js", () => ({
+  default: { findById: taskFindById },
+}));
+
+jest.unstable_mockModule("../../models/Meeting.js", () => ({
+  default: { findById: meetingFindById },
+}));
+
+jest.unstable_mockModule("../../models/TaskValidation.js", () => ({
+  default: { create: validationCreate, find: validationFind },
+}));
+
+jest.unstable_mockModule("../../models/Project.js", () => ({
+  default: { findById: projectFindById },
+}));
+
+jest.unstable_mockModule("../../models/Sprint.js", () => ({
+  default: { findById: sprintFindById },
+}));
+
+jest.unstable_mockModule("../../models/userStory.js", () => ({
+  UserStory: { findById: userStoryFindById },
+}));
+
+const { createTaskValidation, getTaskValidations, validateMeeting } =
+  await import("../../controllers/ValidationController.js");
+
+const runController = (handler, { auth, params = {}, body = {} } = {}) =>
+  new Promise((resolve) => {
+    let statusCode = 200;
+    const res = {
+      status: jest.fn((code) => {
+        statusCode = code;
+        return res;
+      }),
+      json: jest.fn((payload) => resolve({ statusCode, body: payload })),
+    };
+
+    handler({ auth, params, body }, res, (error) =>
+      resolve({ statusCode, error })
+    );
   });
 
-  // -------------------------------------------------------------------------
-  // CHEMIN 2 : décision invalide
-  // -------------------------------------------------------------------------
-  test("Chemin 2 : décision invalide → renvoie 400", () => {
-    // Code source : if (!["VALIDATED", "INVALIDATED"].includes(decision))
-    // Condition: decision n'est ni VALIDATED ni INVALIDATED
-    // Résultat HTTP: 400 with message "decision must be VALIDATED or INVALIDATED"
-    const decision = "INVALID";
-    const validDecisions = ["VALIDATED", "INVALIDATED"];
-    const isInvalid = !validDecisions.includes(decision);
-    expect(isInvalid).toBe(true);
+// task -> userStory -> sprint -> project, as populated by the controller
+const populatedTask = (project) => ({
+  _id: TASK,
+  status: "Done",
+  userStory: { sprint: { project } },
+});
+
+const meetingProjectChain = (project) => {
+  userStoryFindById.mockResolvedValue({ sprint: SPRINT });
+  sprintFindById.mockResolvedValue({ project: PROJECT });
+  projectFindById.mockResolvedValue(project);
+};
+
+beforeEach(() => {
+  jest.clearAllMocks();
+});
+
+describe("createTaskValidation (SEC-03)", () => {
+  const supervisorAuth = { userId: USER, role: "university_supervisor" };
+  const ownProject = {
+    _id: PROJECT,
+    universitySupervisor: USER,
+    companySupervisor: OTHER,
+  };
+
+  test("rejects a meeting that belongs to another project", async () => {
+    taskFindById.mockReturnValue(query(populatedTask(ownProject)));
+    meetingFindById.mockResolvedValue({ _id: MEETING, userStory: STORY });
+    meetingProjectChain({ _id: OTHER_PROJECT });
+
+    const { error } = await runController(createTaskValidation, {
+      auth: supervisorAuth,
+      body: { taskId: TASK, meetingId: MEETING, decision: "VALIDATED" },
+    });
+
+    expect(error.statusCode).toBe(400);
+    expect(error.message).toMatch(/same project/i);
+    expect(validationCreate).not.toHaveBeenCalled();
   });
 
-  // -------------------------------------------------------------------------
-  // CHEMIN 3 : outOfMeeting incohérent avec meetingId
-  // -------------------------------------------------------------------------
-  test("Chemin 3 : outOfMeeting=true avec meetingId fourni → renvoie 400", () => {
-    // Code source : if (meetingId && finalOutOfMeeting)
-    // Condition: meetingId fourni ET outOfMeeting est vrai
-    // Résultat HTTP: 400 with message "outOfMeeting must be false when meetingId is provided"
-    const meetingIdProvided = true;
-    const outOfMeetingTrue = true;
-    const condition = meetingIdProvided && outOfMeetingTrue;
-    expect(condition).toBe(true);
+  test("rejects an unknown meeting with 404", async () => {
+    taskFindById.mockReturnValue(query(populatedTask(ownProject)));
+    meetingFindById.mockResolvedValue(null);
+
+    const { error } = await runController(createTaskValidation, {
+      auth: supervisorAuth,
+      body: { taskId: TASK, meetingId: MEETING, decision: "VALIDATED" },
+    });
+
+    expect(error.statusCode).toBe(404);
+    expect(validationCreate).not.toHaveBeenCalled();
   });
 
-  // -------------------------------------------------------------------------
-  // CHEMIN 4 : tâche introuvable
-  // -------------------------------------------------------------------------
-  test("Chemin 4 : tâche introuvable → renvoie 404", () => {
-    // Code source : const task = await Task.findById(taskId); if (!task)
-    // Résultat HTTP: 404 with message "Task not found"
-    const taskExists = false;
-    expect(!taskExists).toBe(true);
+  test("rejects a malformed meeting id with 404 without hitting the database", async () => {
+    taskFindById.mockReturnValue(query(populatedTask(ownProject)));
+
+    const { error } = await runController(createTaskValidation, {
+      auth: supervisorAuth,
+      body: { taskId: TASK, meetingId: "not-an-id", decision: "VALIDATED" },
+    });
+
+    expect(error.statusCode).toBe(404);
+    expect(meetingFindById).not.toHaveBeenCalled();
   });
 
-  // -------------------------------------------------------------------------
-  // CHEMIN 5 : tâche non Done
-  // -------------------------------------------------------------------------
-  test("Chemin 5 : tâche non Done → renvoie 400", () => {
-    // Code source : if (task.status !== "Done")
-    // Condition: status de la tâche n'est pas "Done"
-    // Résultat HTTP: 400 with message "Task must be Done before validation"
-    const taskStatus = "ToDo";
-    const isNotDone = taskStatus !== "Done";
-    expect(isNotDone).toBe(true);
+  test("rejects a meeting that is not linked to any project", async () => {
+    taskFindById.mockReturnValue(query(populatedTask(ownProject)));
+    meetingFindById.mockResolvedValue({ _id: MEETING });
+
+    const { error } = await runController(createTaskValidation, {
+      auth: supervisorAuth,
+      body: { taskId: TASK, meetingId: MEETING, decision: "VALIDATED" },
+    });
+
+    expect(error.statusCode).toBe(400);
+    expect(error.message).toMatch(/not linked to a project/i);
   });
 
-  // -------------------------------------------------------------------------
-  // CHEMIN 6 : projet NULL
-  // -------------------------------------------------------------------------
-  test("Chemin 6 : projet NULL → renvoie 500", () => {
-    // Code source : if (!project)
-    // Condition: le projet n'est pas lié à la tâche
-    // Résultat HTTP: 500 with message "Task is not linked to a project"
-    const projectExists = false;
-    expect(!projectExists).toBe(true);
+  test("accepts a meeting of the same project", async () => {
+    taskFindById.mockReturnValue(query(populatedTask(ownProject)));
+    meetingFindById.mockResolvedValue({ _id: MEETING, userStory: STORY });
+    meetingProjectChain({ _id: PROJECT });
+    validationCreate.mockResolvedValue({ _id: "validation1" });
+
+    const { statusCode, error } = await runController(createTaskValidation, {
+      auth: supervisorAuth,
+      body: { taskId: TASK, meetingId: MEETING, decision: "VALIDATED" },
+    });
+
+    expect(error).toBeUndefined();
+    expect(statusCode).toBe(201);
+    expect(validationCreate).toHaveBeenCalledWith(
+      expect.objectContaining({ meeting: MEETING, decision: "VALIDATED" })
+    );
+  });
+});
+
+describe("getTaskValidations (SEC-04)", () => {
+  const taskWithProject = (project) => populatedTask(project);
+
+  test("forbids a supervisor who is not a member of the task's project", async () => {
+    taskFindById.mockReturnValue(
+      query(
+        taskWithProject({
+          _id: PROJECT,
+          universitySupervisor: OTHER,
+          companySupervisor: OTHER,
+        })
+      )
+    );
+
+    const { error } = await runController(getTaskValidations, {
+      auth: { userId: USER, role: "university_supervisor" },
+      params: { taskId: TASK },
+    });
+
+    expect(error.statusCode).toBe(403);
+    expect(validationFind).not.toHaveBeenCalled();
   });
 
-  // -------------------------------------------------------------------------
-  // CHEMIN 7 : company_supervisor non autorisé
-  // -------------------------------------------------------------------------
-  test("Chemin 7 : company_supervisor non autorisé → renvoie 403", () => {
-    // Code source : Vérification project.companySupervisor vs req.auth.userId
-    // Condition: l'utilisateur n'est pas le superviseur entreprise du projet
-    // Résultat HTTP: 403 with message "You are not the company supervisor for this project"
-    const isCompanySupervisor = false;
-    const isNotAuthorized = !isCompanySupervisor;
-    expect(isNotAuthorized).toBe(true);
+  test("forbids a non-member from reading the validations", async () => {
+    taskFindById.mockReturnValue(
+      query(taskWithProject({ _id: PROJECT, student: OTHER }))
+    );
+
+    const { error } = await runController(getTaskValidations, {
+      auth: { userId: USER, role: "student" },
+      params: { taskId: TASK },
+    });
+
+    expect(error.statusCode).toBe(403);
+    expect(validationFind).not.toHaveBeenCalled();
   });
 
-  // -------------------------------------------------------------------------
-  // CHEMIN 8 : university_supervisor non autorisé
-  // -------------------------------------------------------------------------
-  test("Chemin 8 : university_supervisor non autorisé → renvoie 403", () => {
-    // Code source : Vérification project.universitySupervisor vs req.auth.userId
-    // Condition: l'utilisateur n'est pas le superviseur université du projet
-    // Résultat HTTP: 403 with message "You are not the university supervisor for this project"
-    const isUniversitySupervisor = false;
-    const isNotAuthorized = !isUniversitySupervisor;
-    expect(isNotAuthorized).toBe(true);
+  test("returns the validations to a supervisor of the project", async () => {
+    taskFindById.mockReturnValue(
+      query(taskWithProject({ _id: PROJECT, universitySupervisor: USER }))
+    );
+    validationFind.mockReturnValue(query([{ _id: "validation1" }]));
+
+    const { statusCode, body, error } = await runController(getTaskValidations, {
+      auth: { userId: USER, role: "university_supervisor" },
+      params: { taskId: TASK },
+    });
+
+    expect(error).toBeUndefined();
+    expect(statusCode).toBe(200);
+    expect(body.results).toBe(1);
   });
 
-  // -------------------------------------------------------------------------
-  // CHEMIN 9 : rôle non supervisor
-  // -------------------------------------------------------------------------
-  test("Chemin 9 : rôle non supervisor → renvoie 403", () => {
-    // Code source : else { return next(new AppError(...)) }
-    // Condition: l'utilisateur n'est ni company_supervisor ni university_supervisor
-    // Résultat HTTP: 403 with message "Only company or university supervisors can validate tasks"
-    const role = "student";
-    const isNotSupervisor =
-      role !== "company_supervisor" && role !== "university_supervisor";
-    expect(isNotSupervisor).toBe(true);
+  test("returns 404 for an unknown task", async () => {
+    taskFindById.mockReturnValue(query(null));
+
+    const { error } = await runController(getTaskValidations, {
+      auth: { userId: USER, role: "university_supervisor" },
+      params: { taskId: TASK },
+    });
+
+    expect(error.statusCode).toBe(404);
+  });
+});
+
+describe("validateMeeting (SEC-07)", () => {
+  test("derives the project from the meeting's task instead of meeting.project", async () => {
+    const meeting = {
+      _id: MEETING,
+      task: TASK,
+      save: jest.fn().mockResolvedValue(undefined),
+    };
+    meetingFindById.mockResolvedValue(meeting);
+    taskFindById.mockReturnValue(query({ _id: TASK, userStory: STORY }));
+    userStoryFindById.mockResolvedValue({ sprint: SPRINT });
+    sprintFindById.mockResolvedValue({ project: PROJECT });
+    projectFindById.mockResolvedValue({
+      _id: PROJECT,
+      universitySupervisor: USER,
+    });
+
+    const { statusCode, body, error } = await runController(validateMeeting, {
+      auth: { userId: USER, role: "university_supervisor" },
+      params: { id: MEETING },
+      body: { validationComment: "ok" },
+    });
+
+    expect(error).toBeUndefined();
+    expect(statusCode).toBe(200);
+    expect(meeting.validatedBy).toBe(USER);
+    expect(meeting.save).toHaveBeenCalled();
+    expect(body.data._id).toBe(MEETING);
   });
 
-  // -------------------------------------------------------------------------
-  // CHEMIN NOMINAL : company_supervisor
-  // -------------------------------------------------------------------------
-  test("Chemin nominal company_supervisor → validation acceptée (201)", () => {
-    // Code source : if (req.auth.role === "company_supervisor") { ... }
-    // Condition: rôle est company_supervisor et les autorisations vérifient
-    // Résultat HTTP: 201 with success status
-    const role = "company_supervisor";
-    const isSupervisor =
-      role === "company_supervisor" || role === "university_supervisor";
-    expect(isSupervisor).toBe(true);
+  test("derives the project from the meeting's userStory", async () => {
+    const meeting = {
+      _id: MEETING,
+      userStory: STORY,
+      save: jest.fn().mockResolvedValue(undefined),
+    };
+    meetingFindById.mockResolvedValue(meeting);
+    userStoryFindById.mockResolvedValue({ sprint: SPRINT });
+    sprintFindById.mockResolvedValue({ project: PROJECT });
+    projectFindById.mockResolvedValue({
+      _id: PROJECT,
+      universitySupervisor: USER,
+    });
+
+    const { error } = await runController(validateMeeting, {
+      auth: { userId: USER, role: "university_supervisor" },
+      params: { id: MEETING },
+    });
+
+    expect(error).toBeUndefined();
+    expect(projectFindById).toHaveBeenCalledWith(PROJECT);
+    expect(taskFindById).not.toHaveBeenCalled();
   });
 
-  // -------------------------------------------------------------------------
-  // CHEMIN NOMINAL : university_supervisor
-  // -------------------------------------------------------------------------
-  test("Chemin nominal university_supervisor → validation acceptée (201)", () => {
-    // Code source : else if (req.auth.role === "university_supervisor") { ... }
-    // Condition: rôle est university_supervisor et les autorisations vérifient
-    // Résultat HTTP: 201 with success status
-    const role = "university_supervisor";
-    const isSupervisor =
-      role === "company_supervisor" || role === "university_supervisor";
-    expect(isSupervisor).toBe(true);
+  test("marks the meeting as validated and stores the comment", async () => {
+    const meeting = {
+      _id: MEETING,
+      userStory: STORY,
+      save: jest.fn().mockResolvedValue(undefined),
+    };
+    meetingFindById.mockResolvedValue(meeting);
+    userStoryFindById.mockResolvedValue({ sprint: SPRINT });
+    sprintFindById.mockResolvedValue({ project: PROJECT });
+    projectFindById.mockResolvedValue({
+      _id: PROJECT,
+      universitySupervisor: USER,
+    });
+
+    const { statusCode, error } = await runController(validateMeeting, {
+      auth: { userId: USER, role: "university_supervisor" },
+      params: { id: MEETING },
+      body: { validationComment: "Réunion productive" },
+    });
+
+    expect(error).toBeUndefined();
+    expect(statusCode).toBe(200);
+    expect(meeting.isValidated).toBe(true);
+    expect(meeting.validationComment).toBe("Réunion productive");
+    expect(meeting.save).toHaveBeenCalled();
+  });
+
+  test("validates a meeting without a comment and keeps isValidated true", async () => {
+    const meeting = {
+      _id: MEETING,
+      userStory: STORY,
+      validationComment: "ancien commentaire",
+      save: jest.fn().mockResolvedValue(undefined),
+    };
+    meetingFindById.mockResolvedValue(meeting);
+    userStoryFindById.mockResolvedValue({ sprint: SPRINT });
+    sprintFindById.mockResolvedValue({ project: PROJECT });
+    projectFindById.mockResolvedValue({
+      _id: PROJECT,
+      universitySupervisor: USER,
+    });
+
+    const { error } = await runController(validateMeeting, {
+      auth: { userId: USER, role: "university_supervisor" },
+      params: { id: MEETING },
+    });
+
+    expect(error).toBeUndefined();
+    expect(meeting.isValidated).toBe(true);
+    expect(meeting.validationComment).toBe("ancien commentaire");
+  });
+
+  test("forbids a university supervisor of another project", async () => {
+    meetingFindById.mockResolvedValue({
+      _id: MEETING,
+      userStory: STORY,
+      save: jest.fn(),
+    });
+    userStoryFindById.mockResolvedValue({ sprint: SPRINT });
+    sprintFindById.mockResolvedValue({ project: PROJECT });
+    projectFindById.mockResolvedValue({
+      _id: PROJECT,
+      universitySupervisor: OTHER,
+    });
+
+    const { error } = await runController(validateMeeting, {
+      auth: { userId: USER, role: "university_supervisor" },
+      params: { id: MEETING },
+    });
+
+    expect(error.statusCode).toBe(403);
+  });
+
+  test("returns 400 when the meeting is not linked to a project", async () => {
+    const meeting = { _id: MEETING, save: jest.fn() };
+    meetingFindById.mockResolvedValue(meeting);
+
+    const { error } = await runController(validateMeeting, {
+      auth: { userId: USER, role: "university_supervisor" },
+      params: { id: MEETING },
+    });
+
+    expect(error.statusCode).toBe(400);
+    expect(error.message).toMatch(/not linked to a project/i);
+    expect(meeting.save).not.toHaveBeenCalled();
   });
 });

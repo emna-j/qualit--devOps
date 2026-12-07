@@ -19,7 +19,7 @@ import {
 import {
   loggedMiddleware,
   isStudent,
-  isSupervisor,
+  isStudentOrSupervisor,
 } from "../middlewares/auth.js";
 import upload from "../middlewares/multer.js";
 
@@ -146,7 +146,9 @@ router.post(
 router.get(
   "/versions/:projectId",
   loggedMiddleware,
-  isSupervisor, // Ou combine avec isStudent si besoin, mais comme isSupervisor couvre les deux encadrants, et pour list, étudiant aussi peut, voir note ci-dessous
+  // The student of the project and both supervisors can list its report
+  // versions; getProjectReportVersions still checks project membership.
+  isStudentOrSupervisor,
   getProjectReportVersions
 );
 

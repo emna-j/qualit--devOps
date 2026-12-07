@@ -33,7 +33,8 @@ const router = express.Router();
  *                 example: "123456"
  *               role:
  *                 type: string
- *                 enum: [student, company_supervisor, university_supervisor]
+ *                 enum: [student]
+ *                 description: Public signup only allows the student role
  *                 example: student
  *     responses:
  *       201:

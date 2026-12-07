@@ -15,3 +15,8 @@ docs/mesures/**/coverage-global/
 
 __pycache__/
 *.pyc
+
+# Fichiers uploadés : ne pas versionner les documents utilisateurs,
+# en conservant le marqueur de dossier.
+storage/uploads/*
+!storage/uploads/.gitkeep

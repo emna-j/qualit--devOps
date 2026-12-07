@@ -9,10 +9,12 @@ export const signupSchema = z.object({
     .string({ required_error: "Password is required" })
     .min(6, "Password must be at least 6 characters"),
 
-  role: z.enum(["student", "company_supervisor", "university_supervisor"], {
+  // Public signup only creates students: supervisor roles must never be
+  // self-assigned from the request body (SEC-05).
+  role: z.enum(["student"], {
     errorMap: () => ({
       message:
-        "Role must be student, company_supervisor, or university_supervisor",
+        "Public signup only allows the student role. Supervisor accounts must be provisioned by an administrator.",
     }),
   }),
 });
