@@ -1,0 +1,135 @@
+name: CI
+
+on:
+  push:
+    branches: [develop, main]
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verif-commits:
+    # Stage 0 : convention de commit (PR seulement)
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx commitlint --from ${{ github.event.pull_request.base.sha }} --to ${{ github.event.pull_request.head.sha }} --verbose
+
+  build:
+    # Stage 1 : installation + chargement de l'app
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Charger app.js sans démarrer le serveur
+        run: node --input-type=module -e "await import('./app.js')"
+        env:
+          JWT_SECRET: ci-placeholder
+
+  tests-unitaires:
+    # Stage 2a : tests + couverture
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Générer un secret JWT éphémère
+        run: echo "JWT_SECRET=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+      - run: npm test -- --coverage
+      - uses: actions/upload-artifact@v4
+        with:
+          name: couverture
+          path: coverage/
+          retention-days: 14
+
+  tests-integration:
+    # Stage 2b : mêmes tests avec une vraie base Mongo
+    needs: tests-unitaires
+    runs-on: ubuntu-latest
+    services:
+      mongo:
+        image: mongo:7
+        ports: ['27017:27017']
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.adminCommand({ping:1})'"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Variables de test éphémères
+        run: |
+          echo "JWT_SECRET=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+          echo "MONGO_URI_TEST=mongodb://localhost:27017/pfe_test" >> "$GITHUB_ENV"
+      - run: npm test -- tests/integration
+
+  analyse-statique:
+    # Stage 3 : métriques V0 rejouées
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm ci
+      - run: pip install lizard==1.26.1
+      - name: Lizard
+        run: mkdir -p rapports && lizard -C 15 -w controllers middlewares models routes utils validations | tee rapports/lizard.txt
+        continue-on-error: true
+      - name: Madge (dépendances circulaires)
+        run: npx madge --circular --extensions js . | tee rapports/madge.txt
+        continue-on-error: true
+      - name: jscpd (duplication)
+        run: npx jscpd controllers middlewares models routes utils validations --reporters json --output rapports/jscpd
+        continue-on-error: true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rapports-statiques
+          path: rapports/
+          retention-days: 14
+
+  artefact:
+    # Stage 4 : publication
+    needs: [tests-integration, analyse-statique]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Archive de build
+        run: git archive --format=tar.gz -o build.tar.gz HEAD
+      - uses: actions/upload-artifact@v4
+        with:
+          name: build
+          path: build.tar.gz
+          retention-days: 14
