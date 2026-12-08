@@ -200,7 +200,7 @@ Mêmes outils, versions et paramètres en v0 et en v1. Exclusions communes : `no
 | k6 (à figer) | PERF-1, UTI-2 | script versionné sous `infra/measure/` |
 | Git | SEC-C5, MOD-4, DORA | `git ls-files storage \| wc -l` ; `grep -rnE "(mongoIdSchema\|objectIdSchema)\s*=" validations` ; `scripts/dora.sh` |
 
-Versions à relever au moment de chaque campagne et à consigner dans `docs/maintenabilite/environnement-mesure.md` (fiche de versions) : Node (22 LTS proposé, minimum 20.19.0), npm, Git, Python, Lizard, jscpd, madge, c8, Docker, k6. Environnement de mesure : Linux (natif, WSL2 ou conteneur), checkout propre du tag (`git worktree add ../pfe-v0 v0-baseline`), `npm ci`, base MongoDB locale dédiée, résultats bruts dans `docs/mesures/v0/` puis `docs/mesures/v1/`.
+Versions à relever au moment de chaque campagne et à consigner dans `docs/environnement-mesure.md` (fiche de versions) : Node (22 LTS proposé, minimum 20.19.0), npm, Git, Python, Lizard, jscpd, madge, c8, Docker, k6. Environnement de mesure : Linux (natif, WSL2 ou conteneur), checkout propre du tag (`git worktree add ../pfe-v0 v0-baseline`), `npm ci`, base MongoDB locale dédiée, résultats bruts dans `docs/mesures/v0/` puis `docs/mesures/v1/`.
 
 ---
 
@@ -256,7 +256,7 @@ Conçu à partir **de ce contrat**, pas des valeurs par défaut de l'outil. Le g
 Toute modification d'un seuil passe par :
 1. un commit dédié `docs(quality): <seuil modifié>` dont le message contient la **justification** ;
 2. une Pull Request vers `develop` **relue par un autre membre** ;
-3. une ligne ajoutée à l'historique ci-dessous et au registre des décisions (`docs/maintenabilite/organisation-suivi.md`) ;
+3. une ligne ajoutée à l'historique ci-dessous et au registre des décisions (`docs/organisation-suivi.md`) ;
 4. pour un **assouplissement** : accord écrit des trois membres. Un durcissement peut être fait par le responsable de la métrique.
 
 Un seuil non atteint n'est pas une faute ; il doit être expliqué dans le tableau de bord (ce qui a manqué, ce qu'il aurait fallu).
