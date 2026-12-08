@@ -138,3 +138,31 @@ router.post("/", validate(projectSchema), createProject);
   - All Teams: Start writing Postman tests.
 - **By Dec 7th (Final Push):**
   - Finalize all features, complete Postman collections, and fix any remaining bugs.
+
+---
+
+## Run with Docker & Docker Compose (P10)
+
+### Prerequisites
+- Docker Engine / Docker Desktop and Docker Compose (`docker compose`).
+- A local `.env` file based on `.env.example` (do not commit `.env`).
+
+### Environment Variables (`.env`)
+Copy `.env.example` to `.env` and set:
+- `NODE_ENV` (e.g. `production`)
+- `PORT` and `APP_PORT` (`5000` by default)
+- `MONGO_USER`, `MONGO_PASSWORD`, `MONGO_DB`: credentials and database name for the `mongo:7` service
+- `DATABASE_URL`: MongoDB connection string pointing to the Compose `mongo` service (`mongodb://<user>:<password>@mongo:27017/<db>?authSource=admin`)
+- `JWT_SECRET`: secret key used to sign JWT tokens
+
+### Commandes
+```bash
+# Construire et démarrer l'application et MongoDB
+docker compose up --build
+
+# Arrêter les conteneurs en conservant le volume de données mongo-data
+docker compose down
+
+# Redémarrer et vérifier l'API
+docker compose up -d
+curl http://localhost:5000/
